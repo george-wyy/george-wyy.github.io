@@ -37,3 +37,16 @@ console.log(`virtual-tools: ok (${agree}/${n} human successes reproduced)`);
 // Launch 的数据标签已按论文图 2 对调：有斜坡的 Launch_A 上，人类"Launch_A"成功放置应能复现
 const la = D.human.Launch_A.filter(r => r[5]);
 assert.ok(la.filter(r => run(D.levels.Launch_A, r[2], [r[3], r[4]])).length / la.length > 0.95, 'Launch A/B data paired with the right level');
+// ④⑤：模型汇总数据复现论文表 S2/S3 的平均尝试次数与正确率；SSUP 复现在 Falling_A 上能解出
+for (const f of ['models.js', 'ssup.js']) vm.runInContext(readFileSync(new URL(`../../demos/virtual-tools/${f}`, import.meta.url), 'utf8'), ctx);
+const M = ctx.TG_MODELS;
+const S2 = { orig: { ssup: [4.24, 0.77], noprior: [5.55, 0.61], nosim: [5.23, 0.59], noupd: [5.38, 0.69], param: [5.7, 0.65], dqn: [7.52, 0.34], guess: [8.88, 0.32] },
+             cv: { ssup: [4.61, 0.72], noprior: [5.95, 0.56], nosim: [5.75, 0.55], noupd: [5.88, 0.65], param: [5.63, 0.68], dqn: [7.79, 0.33], guess: [9.72, 0.21] } };
+for (const [set, tab] of Object.entries(S2)) { const S = M.sets[set];
+  for (const [k, [att, acc]] of Object.entries(tab)) { const L = S.levels.filter(n => S.models[k][n]);
+    assert.equal(L.length, S.levels.length, `${set}/${k} covers all levels`);
+    const a = L.reduce((s, n) => s + S.models[k][n].att, 0) / L.length, c = L.reduce((s, n) => s + S.models[k][n].acc, 0) / L.length;
+    assert.ok(Math.abs(a - att) < 0.006 && Math.abs(c - acc) < 0.006, `${set}/${k}: ${a.toFixed(2)}/${c.toFixed(2)} vs ${att}/${acc}`); } }
+const r = ctx.SSUP.runToEnd(D.levels.Falling_A, PG, ctx.NoisyPG, { seed: 3 });
+assert.equal(r.success, true, 'SSUP re-implementation solves Falling_A');
+console.log('virtual-tools models: ok (Table S2/S3 attempts & accuracy reproduced; SSUP solves Falling_A in', r.nActions, ')');

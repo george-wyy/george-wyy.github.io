@@ -15,6 +15,7 @@
 - id: virtual-tools
   title: 虚拟工具游戏：几次尝试就学会用工具
   title_en: "Virtual Tools: learning to use tools in a few tries"
-  summary_zh: 选一个工具放进场景，让红球进入绿色区域。按 Allen 等（2020）的流程走一遍游乐场、练习和正式关卡，实时看到实验记录的数据，再和 94 位原被试及 SSUP 模型对比。
-  summary_en: Place one tool to get the red ball into the green goal. Walk through Allen et al. (2020)'s playground, practice and test levels, watch the data being logged, and compare with 94 original participants and the SSUP model.
+  summary_zh: 选一个工具放进场景，让红球进入绿色区域。按 Allen 等（2020）的流程走一遍游乐场、练习和正式关卡，实时看到实验记录的数据，再和 94 位原被试及 SSUP 模型对比；单步看 SSUP 如何采样、模拟、更新，并比较它和六个对照模型。
+  summary_en: Place one tool to get the red ball into the green goal. Walk through Allen et al. (2020)'s playground, practice and test levels, watch the data being logged, and compare with 94 original participants and the SSUP model; step through how SSUP samples, simulates and updates, and compare it with six alternative models.
   play_url: /demos/virtual-tools.html
+  models_url: /demos/virtual-tools.html#ssup

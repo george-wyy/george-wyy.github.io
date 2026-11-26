@@ -12,3 +12,9 @@
   summary_en: Learn castle routes, then choose again after rewards or routes change. Try Momennejad et al. (2017)'s task and compare model-based, successor representation, and model-free strategies.
   play_url: /demos/sr-castle.html
   models_url: /demos/sr-castle.html#models
+- id: virtual-tools
+  title: 虚拟工具游戏：几次尝试就学会用工具
+  title_en: "Virtual Tools: learning to use tools in a few tries"
+  summary_zh: 选一个工具放进场景，让红球进入绿色区域。按 Allen 等（2020）的流程走一遍游乐场、练习和正式关卡，实时看到实验记录的数据，再和 94 位原被试及 SSUP 模型对比。
+  summary_en: Place one tool to get the red ball into the green goal. Walk through Allen et al. (2020)'s playground, practice and test levels, watch the data being logged, and compare with 94 original participants and the SSUP model.
+  play_url: /demos/virtual-tools.html

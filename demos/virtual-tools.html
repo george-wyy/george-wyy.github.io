@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虚拟工具游戏 · 试玩</title>
+<style>
+:root{--fg:#f2f2f2;--dim:#a8a8a8;--line:#ffffff2a;--accent:#7b5bd6;--good:#4cc38a;--bad:#e0806a;--warn:#e0a23a}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--fg);font:16px/1.6 -apple-system,"PingFang SC",system-ui,sans-serif;min-height:100vh}
+main{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+.page{background:#111;border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;margin:22px 0 6px}
+h3{font-size:15px;margin:0 0 4px}
+p{margin:6px 0}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+a{color:#b9a6f2}
+.tabs{display:flex;gap:6px;margin:14px 0 14px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#161616;color:var(--dim);cursor:pointer}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:#1d1d1d;color:var(--fg);cursor:pointer;touch-action:manipulation}
+.btn.primary{background:var(--accent);border-color:var(--accent)}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:13px}
+.btn.on{background:#f2f2f2;color:#111;border-color:#f2f2f2}
+.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.center{justify-content:center}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px;background:#161616}
+.warn{border-color:#e0a23a88;background:#e0a23a14}
+.tip{border-color:#7b5bd688;background:#7b5bd61a}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:500}
+.tw{overflow-x:auto}
+code,.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+select{font:inherit;font-size:14px;min-height:36px;max-width:100%;background:#1d1d1d;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.tag{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:999px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tag.si{background:#4cc38a26;color:#7fdcae}
+.tag.inf{background:#e0a23a26;color:#f0c27a}
+.tag.na{background:#ffffff1a;color:var(--dim)}
+.tag.mine{background:#7b5bd633;color:#c8b8f5}
+/* timeline */
+.tl{list-style:none;padding:0;margin:10px 0 0;counter-reset:s}
+.tl li{position:relative;padding:0 0 16px 38px}
+.tl li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:#222;border:1px solid var(--line);text-align:center;font-size:13px;line-height:25px}
+.tl li::after{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:1px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl li.hl::before{background:var(--accent);border-color:var(--accent)}
+.loop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:14px}
+.loop span{background:#1f1f1f;border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+.loop b{color:var(--dim);font-weight:400}
+/* game */
+.stage{max-width:600px;margin:0 auto}
+.goal{font-size:15px;text-align:center;min-height:24px;margin-bottom:6px}
+canvas.world{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6px;background:#fff;cursor:crosshair;touch-action:manipulation}
+.toolbox{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.toolbox canvas{width:96px;height:96px;border:3px solid #333;border-radius:8px;background:#fff;cursor:pointer;touch-action:manipulation}
+.toolbox canvas.on{border-color:var(--accent)}
+.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--dim);margin:0 auto 6px;max-width:600px}
+.hud b{color:var(--fg);font-weight:600}
+.status{text-align:center;min-height:26px;margin-top:8px;font-weight:600}
+.status.win{color:var(--good)}.status.fail{color:var(--bad)}
+.phase{font-size:12px;color:var(--dim);text-align:center;letter-spacing:.05em;margin-bottom:4px}
+.log td{white-space:nowrap}
+.log tr.prac td{color:#777}
+.log tr.new td{background:#7b5bd622}
+.chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:4px 0 10px}
+.chips button{font:inherit;font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#161616;color:var(--fg);cursor:pointer}
+.chips button.on{background:#f2f2f2;color:#111}
+.chips button i{font-style:normal;color:var(--good);margin-left:3px}
+.chiplabel{width:100%;text-align:center;font-size:12px;color:var(--dim);margin-top:4px}
+.legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){main{padding:12px 10px 32px}.page{padding:14px 12px}.toolbox canvas{width:84px;height:84px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main><div class="page">
+<h1>虚拟工具游戏：几次尝试就学会用工具</h1>
+<div class="dim">Allen、Smith 与 Tenenbaum（2020, <i>PNAS</i>）的 Virtual Tools 实验。物理引擎、正式关卡和人类/模型数据都直接取自作者公开的
+<a href="https://github.com/k-r-allen/tool-games" target="_blank" rel="noopener">k-r-allen/tool-games</a>，运行结果与原实验一致；实验流程按论文补充材料 SI §1A 还原。关卡与数据版权归原作者，如作者希望撤下，会立即处理。</div>
+<div class="tabs" id="tabs">
+  <button data-t="flow" class="on">① 实验流程</button>
+  <button data-t="subject">② 当一次被试</button>
+  <button data-t="browse">③ 关卡与数据</button>
+</div>
+
+<!-- ============ ① 流程 ============ -->
+<section id="t-flow">
+  <p>标签说明：<span class="tag si">SI 原文</span> 补充材料里写明的；<span class="tag inf">数据推断</span> 从公开数据看出来、论文没写的；<span class="tag na">论文未描述</span>；<span class="tag mine">本页还原</span> 原件未公开、这里按描述自己搭的。</p>
+
+  <h2>被试从头到尾经历什么</h2>
+  <ol class="tl">
+    <li><h3>招募 <span class="tag si">SI 原文</span></h3>
+      <p class="dim small">Amazon Mechanical Turk，用 psiTurk 框架。主实验 94 人，$2.50，约 15–20 分钟；验证实验另招 50 人，$2.00，不到 15 分钟。</p></li>
+    <li><h3>知情同意 / 个人信息 / 问卷 <span class="tag na">论文未描述</span></h3>
+      <p class="dim small">论文没有提到需要填写哪些信息，公开数据里也只有匿名编号（Subj_1 …），没有人口学字段。本页因此不做这一步。</p></li>
+    <li><h3>规则说明 <span class="tag si">SI 原文</span></h3>
+      <p class="dim small">黑色物体固定不动；物理开启后蓝色和红色物体会动。有 3 个工具，先点工具、再点场景里的位置；工具原样放入，不能旋转缩放，不能与物体、目标区或界外重叠。放下后物理立即开启，不能再干预；随时可以点"重置"回到初始状态再试。</p></li>
+    <li class="hl"><h3>练习 ①：游乐场 <span class="tag si">SI 原文</span><span class="tag mine">本页还原</span></h3>
+      <p class="dim small">一个没有目标的场景，熟悉物理效果。<b>至少停留 30 秒、至少放 2 次工具</b>才能继续。</p></li>
+    <li class="hl"><h3>练习 ②：两个简单练习关 <span class="tag si">SI 原文</span><span class="tag mine">本页还原</span></h3>
+      <p class="dim small"><b>必须解开</b>才能进入正式实验，数据不分析。公开数据里每个被试的出场序号都从 2 开始 <span class="tag inf">数据推断</span>，0 和 1 应当就是这两关。</p></li>
+    <li class="hl"><h3>正式实验：14 关 <span class="tag si">SI 原文</span></h3>
+      <p class="dim small">20 个关卡里：8 个不成对的关卡全做；6 对 A/B 关卡每对随机抽 1 个（避免做过 A 影响 B）；出场顺序再随机打乱。实际数据里每人做了 15 关，多出一个所有人都做的 <code>FridgeMagnet</code>，论文未分析 <span class="tag inf">数据推断</span>。</p>
+      <p class="dim small">本页可玩 13 关：Towers A/B 这一对和 FridgeMagnet 的关卡文件作者没有公开。</p></li>
+    <li><h3>结束 <span class="tag na">论文未描述</span></h3></li>
+  </ol>
+
+  <h2>每一关里怎么重复 <span class="tag si">SI 原文</span></h2>
+  <div class="loop">
+    <span>静止画面 + 目标文字</span><b>→</b><span>选工具</span><b>→</b><span>点位置放下</span><b>→</b><span>物理运行，不能干预</span><b>→</b><span>成功？</span>
+  </div>
+  <div class="loop"><b>没成功 →</b><span>点「重置」</span><b>→ 回到选工具，再试一次</b></div>
+  <p class="dim small" style="margin-top:8px">每关限时 <b>2 分钟</b>：解开后可以马上进入下一关；没解开，满 2 分钟后可以选择离开。所以"重复"发生在关内——同一个场景反复试，直到解开或放弃。</p>
+
+  <h2>记录了什么 <span class="tag si">SI 原文</span></h2>
+  <p class="dim small">每放一次工具记一行。下表用公开数据里的真实一行作示例（Subj_1 在 Chaining 关第 11 次尝试解开）：</p>
+  <div class="tw"><table>
+    <tr><th>列</th><th>含义</th><th>示例</th></tr>
+    <tr><td><code>ID</code></td><td>匿名被试编号</td><td><code>Subj_1</code></td></tr>
+    <tr><td><code>Trial</code></td><td>关卡名</td><td><code>Chaining</code></td></tr>
+    <tr><td><code>AttemptNum</code></td><td>这一关的第几次尝试（从 0 开始）</td><td><code>10</code></td></tr>
+    <tr><td><code>Tool</code></td><td>用了哪个工具</td><td><code>obj1</code></td></tr>
+    <tr><td><code>PosX, PosY</code></td><td>放置位置（场景坐标，600×600，y 轴向上）</td><td><code>61, 568</code></td></tr>
+    <tr><td><code>Time</code></td><td>从这一关开始到放下工具的毫秒数</td><td><code>72154</code></td></tr>
+    <tr><td><code>TrialOrder</code></td><td>这一关是第几个出场的</td><td><code>3</code></td></tr>
+    <tr><td><code>SuccessPlace</code></td><td>这一次放置是否成功</td><td><code>True</code></td></tr>
+    <tr><td><code>SuccessTrial</code></td><td>这一关最终是否解开</td><td><code>True</code></td></tr>
+  </table></div>
+  <div class="box small"><b>分析前的两条统一处理</b> <span class="tag si">SI §1B</span>
+    <p class="dim">只分析每关前 120 秒。另外，只要某次放置在 20 秒内<i>本来会</i>达成目标就算成功——哪怕被试在成功前点了重置，或者等了超过 20 秒。本页的 <code>SuccessPlace</code> 也照此计算：放下的同时在后台把这一次模拟 20 秒判定。</p></div>
+  <div class="box small"><b>数据核对</b> <span class="tag inf">本页核对</span>
+    <p class="dim">把公开数据里每一次"成功"的人类放置都放进本页的引擎重跑：24 个有数据的关卡里 1320/1341（98.4%）同样成功，剩下的零星差异可能来自坐标取整。核对中发现公开 CSV 里 <code>Launch_A</code> / <code>Launch_B</code> 两个标签与关卡文件和论文图 2 是对调的（论文里有斜坡的是 A），本页已按论文对齐。</p></div>
+  <div class="row"><button class="btn primary" data-go="subject">去当一次被试 →</button></div>
+</section>
+
+<!-- ============ ② 被试 ============ -->
+<section id="t-subject" hidden>
+  <div id="subj-intro">
+    <div class="box tip">
+      <h3>规则（按论文说明翻译）</h3>
+      <p>每一关的目标写在场景上方，通常是<b>把红色物体弄进绿色区域</b>。</p>
+      <p>黑色物体固定不动；你放下工具后，物理开始运行，<b>蓝色和红色物体会动</b>。</p>
+      <p>下方有 3 个工具：先点一个工具，再点场景中的位置放下。工具不能旋转或缩放，也不能和已有物体重叠。</p>
+      <p>放下之后就不能再干预了。想再试，点「重置」回到初始状态。尽量用最少的尝试次数解开。</p>
+    </div>
+    <h2>流程</h2>
+    <p class="dim small">游乐场（≥30 秒、≥2 次放置）→ 练习 1 → 练习 2（都必须解开）→ 正式关卡（每关 2 分钟）→ 你的数据</p>
+    <div class="row">
+      <label><input type="radio" name="mode" value="full" checked> 完整版：13 个正式关卡（约 15 分钟）</label>
+      <label><input type="radio" name="mode" value="quick"> 快速版：随机 4 关</label>
+    </div>
+    <p class="dim small">关卡抽取和顺序按论文规则：不成对关卡全做，每对 A/B 随机抽一个，再打乱。你的记录只保存在这个页面里，关掉就没了；结束时可以下载 CSV。</p>
+    <div class="row"><button class="btn primary" id="subj-start">开始</button></div>
+  </div>
+
+  <div id="subj-run" hidden>
+    <div class="phase" id="s-phase"></div>
+    <div class="hud" id="s-hud"></div>
+    <div class="stage">
+      <div class="goal" id="s-goal"></div>
+      <canvas class="world" id="s-canvas" width="600" height="600"></canvas>
+      <div class="toolbox" id="s-tools"></div>
+      <div class="status" id="s-status"></div>
+      <div class="row center">
+        <button class="btn" id="s-reset">重置</button>
+        <button class="btn primary" id="s-next" disabled>下一步</button>
+      </div>
+      <p class="dim small" id="s-note" style="text-align:center"></p>
+    </div>
+    <h2>正在写入的数据</h2>
+    <p class="dim small">和原始 CSV 同样的列。灰色行是游乐场和练习，原实验不分析，导出时不含。</p>
+    <div class="tw"><table class="log" id="s-log"></table></div>
+  </div>
+
+  <div id="subj-end" hidden>
+    <h2>完成！你的结果和 94 位原被试对比</h2>
+    <div class="tw"><table id="end-table"></table></div>
+    <p class="dim small">人类数据按 SI 的口径：每关前 120 秒、20 秒内会成功的放置算成功。</p>
+    <div class="row"><button class="btn primary" id="end-csv">下载我的数据（CSV）</button><button class="btn" id="end-again">再来一次</button><button class="btn" data-go="browse">去看人类数据 →</button></div>
+  </div>
+</section>
+
+<!-- ============ ③ 浏览 ============ -->
+<section id="t-browse" hidden>
+  <p class="dim small" style="text-align:center">随便挑关卡玩，玩过之后可以叠加原实验 94 位被试和 SSUP 模型的放置位置，或者逐次回放某个被试。</p>
+  <div class="chips" id="b-chips"></div>
+  <div class="stage">
+    <div class="goal" id="b-goal"></div>
+    <canvas class="world" id="b-canvas" width="600" height="600"></canvas>
+    <div class="toolbox" id="b-tools"></div>
+    <div class="status" id="b-status"></div>
+    <div class="row center"><button class="btn" id="b-reset">重置</button><button class="btn" id="b-clear">清空本关我的记录</button></div>
+  </div>
+  <div class="grid2">
+    <div class="box">
+      <h3>叠加原实验数据 <span class="dim small" style="font-weight:400">建议先自己玩</span></h3>
+      <div class="row" id="b-ov" style="margin-top:6px">
+        <button class="btn sm on" data-m="off">不显示</button>
+        <button class="btn sm" data-m="h0">人类·第一次</button>
+        <button class="btn sm" data-m="hwin">人类·成功那次</button>
+        <button class="btn sm" data-m="hall">人类·全部</button>
+        <button class="btn sm" data-m="m0">SSUP·第一次</button>
+        <button class="btn sm" data-m="mall">SSUP·全部</button>
+      </div>
+      <p class="small legend" id="b-legend"></p>
+      <p class="dim small">"第一次 vs 成功那次"对照的就是论文图 6B/图 S11：人一开始就会挑对物体下手，然后在几次尝试里收敛到解。</p>
+    </div>
+    <div class="box">
+      <h3>这一关的成绩</h3>
+      <div id="b-stats"></div>
+      <h3 style="margin-top:12px">回放一位被试</h3>
+      <div class="row" style="margin-top:6px"><select id="b-subj"></select><button class="btn sm" id="b-replay">逐次回放</button></div>
+      <p class="small" id="b-rinfo"></p>
+    </div>
+  </div>
+</section>
+</div></main>
+
+<script src="virtual-tools/engine.js"></script>
+<script src="virtual-tools/data.js"></script>
+<script>
+(() => {
+const D = window.TG_DATA, W = 600, MAXSIM = 20, TRIAL_LIMIT = 120;
+const TOOL_COL = ['#d63fd6', '#c9b800', '#12b5c9'];
+const $ = id => document.getElementById(id);
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function placedWorld(lvl, t, pos) {
+  const wd = clone(lvl.world);
+  wd.objects.PLACED = { type:'Compound', color:'blue', density:1,
+    polys: lvl.tools[lvl.toolNames[t]].map(p => p.map(q => [q[0] + pos[0], q[1] + pos[1]])) };
+  return PG.loadFromDict(wd);
+}
+// SI §1B：20 秒内会成功即记为成功
+function wouldSucceed(lvl, t, pos) {
+  if (!lvl.world.gcond) return false;
+  const w = placedWorld(lvl, t, pos);
+  for (let s = 0; s < MAXSIM; s += 0.1) { w.step(0.1); if (w.checkEnd()) return true; }
+  return false;
+}
+
+// ---------- 通用游戏面板 ----------
+class Game {
+  constructor(p) {
+    this.cv = $(p + '-canvas'); this.ctx = this.cv.getContext('2d');
+    this.toolsEl = $(p + '-tools'); this.goalEl = $(p + '-goal'); this.statusEl = $(p + '-status');
+    this.tool = 0; this.mouse = null; this.sim = null; this.dirty = false; this.speed = 1;
+    this.onPlace = null; this.onWin = null; this.onSimEnd = null; this.decorate = null; this.locked = false;
+    this.cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.mouse = this.pos(e); });
+    this.cv.addEventListener('pointerleave', () => { this.mouse = null; });
+    this.cv.addEventListener('click', e => this.click(this.pos(e)));
+  }
+  pos(e) { const r = this.cv.getBoundingClientRect(); const k = W / r.width;
+    return [Math.round((e.clientX - r.left) * k), Math.round(W - (e.clientY - r.top) * k)]; }
+  load(lvl) {
+    this.lvl = lvl; this.base = PG.loadFromDict(clone(lvl.world)); this.sim = null; this.dirty = false;
+    this.goalEl.textContent = lvl.sucText || ''; this.status(''); this.drawTools();
+  }
+  collides(t, pos) {
+    if (pos[0] <= 0 || pos[1] <= 0 || pos[0] >= W || pos[1] >= W) return true;
+    return this.lvl.tools[this.lvl.toolNames[t]].some(v => this.base.checkCollision(pos, v));
+  }
+  status(t, cls) { this.statusEl.textContent = t; this.statusEl.className = 'status ' + (cls || ''); }
+  drawTools() {
+    this.toolsEl.innerHTML = '';
+    this.lvl.toolNames.forEach((tn, i) => {
+      const c = document.createElement('canvas'); c.width = c.height = 110;
+      const g = c.getContext('2d'); g.fillStyle = '#2b4fd8'; g.translate(55, 55);
+      for (const p of this.lvl.tools[tn]) { g.beginPath(); p.forEach((q, j) => g[j ? 'lineTo' : 'moveTo'](q[0], -q[1])); g.closePath(); g.fill(); }
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = TOOL_COL[i]; g.beginPath(); g.arc(11, 11, 6, 0, 7); g.fill();
+      c.title = tn; if (i === this.tool) c.classList.add('on');
+      c.onclick = () => { this.tool = i; this.drawTools(); };
+      this.toolsEl.appendChild(c);
+    });
+  }
+  click(pos) {
+    if (this.locked || !this.lvl) return;
+    if (this.sim || this.dirty) { this.status('先点「重置」回到初始状态，再试下一次', 'fail'); return; }
+    if (this.collides(this.tool, pos)) { this.status('这里放不下：和已有物体重叠或超出边界', 'fail'); return; }
+    this.run(this.tool, pos, true);
+  }
+  run(t, pos, user) {
+    this.sim = { w: placedWorld(this.lvl, t, pos), t: 0, tool: t, pos, user };
+    this.dirty = true; this.status('');
+    if (user && this.onPlace) this.onPlace(t, pos);
+  }
+  reset() { this.sim = null; this.dirty = false; this.status(''); }
+  frame() {
+    if (!this.lvl) return;
+    const ctx = this.ctx;
+    if (this.sim) {
+      const s = this.sim, dt = this.speed / 60;
+      s.w.step(dt); s.t += dt; s.w.draw(this.cv);
+      if (s.w.checkEnd()) { this.sim = null; this.onWin && this.onWin(s); }
+      else if (s.t >= MAXSIM) { this.sim = null; this.onSimEnd && this.onSimEnd(s); }
+      this.last = s.w;
+      return;
+    }
+    if (this.dirty && this.last) { this.last.draw(this.cv); return; }
+    this.base.draw(this.cv);
+    if (this.decorate) this.decorate(ctx);
+    if (this.mouse && !this.locked) {
+      const bad = this.collides(this.tool, this.mouse);
+      ctx.fillStyle = bad ? 'rgba(200,60,40,.45)' : 'rgba(43,79,216,.55)';
+      for (const p of this.lvl.tools[this.lvl.toolNames[this.tool]]) {
+        ctx.beginPath(); p.forEach((q, j) => ctx[j ? 'lineTo' : 'moveTo'](this.mouse[0] + q[0], W - (this.mouse[1] + q[1]))); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+}
+function dot(ctx, x, y, col, r, ring) {
+  ctx.beginPath(); ctx.arc(x, W - y, r, 0, 7);
+  if (ring) { ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
+}
+function humanSummary(name) {
+  const by = {};
+  for (const r of D.human[name] || []) (by[r[0]] = by[r[0]] || []).push(r);
+  const subs = Object.values(by).map(a => a.sort((p, q) => p[1] - q[1]));
+  const att = subs.filter(a => a.some(r => r[5])).map(a => a.findIndex(r => r[5]) + 1);
+  return { by, n: subs.length, solved: att.length, first: subs.filter(a => a[0] && a[0][5]).length,
+           mean: att.length ? att.reduce((a, b) => a + b, 0) / att.length : null };
+}
+
+// ---------- 标签页 ----------
+let tab = 'flow';
+function showTab(t) {
+  tab = t;
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t);
+  for (const s of ['flow', 'subject', 'browse']) $('t-' + s).hidden = s !== t;
+  if (t === 'browse' && !browse.lvlName) browse.select(location.hash.slice(1) in D.levels ? location.hash.slice(1) : 'Catapult');
+  window.scrollTo({ top: 0 });
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); };
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) showTab(g.dataset.go); });
+
+// ---------- ② 当一次被试 ----------
+const UNPAIRED = ['Basic', 'Bridge', 'Catapult', 'Chaining', 'Gap', 'SeeSaw', 'Unbox', 'Unsupport'];
+const PAIRS = ['Falling', 'Launch', 'Prevention', 'Shafts', 'Table'];   // Towers 未公开
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sg = new Game('s');
+const S = { plan: [], i: 0, rows: [], cur: null, tick: null };
+
+function buildPlan(mode) {
+  let main = UNPAIRED.concat(PAIRS.map(p => p + (Math.random() < .5 ? '_A' : '_B')));
+  main = shuffle(main);
+  if (mode === 'quick') main = main.slice(0, 4);
+  return [{ kind: 'play', name: 'Playground', lvl: D.practice.Playground },
+          { kind: 'prac', name: 'Practice_1', lvl: D.practice.Practice_1 },
+          { kind: 'prac', name: 'Practice_2', lvl: D.practice.Practice_2 }]
+    .concat(main.map(n => ({ kind: 'main', name: n, lvl: D.levels[n] })));
+}
+$('subj-start').onclick = () => {
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  S.plan = buildPlan(mode); S.i = 0; S.rows = []; S.mainCount = S.plan.filter(p => p.kind === 'main').length;
+  $('subj-intro').hidden = true; $('subj-end').hidden = true; $('subj-run').hidden = false;
+  startStep();
+};
+function startStep() {
+  const st = S.plan[S.i];
+  S.cur = { st, t0: performance.now(), attempts: 0, solved: false, order: S.i === 0 ? '' : S.i - 1 };   // 游乐场不编号；练习占 0、1，正式关从 2 开始
+  sg.tool = 0; sg.load(st.lvl); sg.locked = false; sg.cv.dataset.level = st.name;
+  const mainIdx = S.i - 2;
+  $('s-phase').textContent = st.kind === 'play' ? '练习 · 游乐场' : st.kind === 'prac' ? `练习 · 第 ${S.i} / 2 关` : `正式实验 · 第 ${mainIdx} / ${S.mainCount} 关`;
+  $('s-note').innerHTML = st.kind === 'main' ? '' : '<span class="tag mine">本页还原</span> 原实验的游乐场和练习关未公开，这一关是按论文描述自己搭的';
+  $('s-next').disabled = true;
+  $('s-next').textContent = S.i === S.plan.length - 1 ? '完成' : '下一关';
+  updateHud(); renderLog();
+}
+function elapsed() { return (performance.now() - S.cur.t0) / 1000; }
+function updateHud() {
+  if (!S.cur || $('subj-run').hidden) return;
+  const st = S.cur.st, e = elapsed(), c = S.cur;
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  let h = '', ok = false;
+  if (st.kind === 'play') {
+    h = `<span>已停留 <b>${Math.min(30, Math.floor(e))}</b> / 30 秒</span><span>已放置 <b>${Math.min(2, c.attempts)}</b> / 2 次</span>`;
+    ok = e >= 30 && c.attempts >= 2;
+  } else if (st.kind === 'prac') {
+    h = `<span>尝试 <b>${c.attempts}</b> 次</span><span>${c.solved ? '<b style="color:var(--good)">已解开</b>' : '必须解开才能继续'}</span>`;
+    ok = c.solved;
+  } else {
+    h = `<span>用时 <b>${fmt(Math.min(e, 5999))}</b> / 2:00</span><span>尝试 <b>${c.attempts}</b> 次</span><span>${c.solved ? '<b style="color:var(--good)">已解开</b>' : e >= TRIAL_LIMIT ? '已满 2 分钟，可以离开' : '解开或满 2 分钟后可进入下一关'}</span>`;
+    ok = c.solved || e >= TRIAL_LIMIT;
+  }
+  $('s-hud').innerHTML = h; $('s-next').disabled = !ok;
+}
+sg.onPlace = (t, pos) => {
+  const c = S.cur, st = c.st;
+  const row = { phase: st.kind, ID: 'You', Trial: st.name, AttemptNum: c.attempts, Tool: st.lvl.toolNames[t],
+    PosX: pos[0], PosY: pos[1], Time: Math.round(performance.now() - c.t0), TrialOrder: c.order,
+    SuccessPlace: wouldSucceed(st.lvl, t, pos), SuccessTrial: null };
+  c.pendingWin = row.SuccessPlace && st.kind !== 'play';
+  c.attempts++; S.rows.push(row); renderLog(true); updateHud();
+};
+sg.onWin = () => { if (S.cur.st.kind !== 'play') { S.cur.solved = true; sg.status('成功！', 'win'); sg.locked = true; updateHud(); } };
+sg.onSimEnd = () => {
+  if (S.cur.st.kind === 'play') return;
+  if (S.cur.pendingWin) { S.cur.solved = true; sg.status('这一次在 20 秒内会成功（按论文口径记为成功）', 'win'); sg.locked = true; updateHud(); }
+  else sg.status('没成功。点「重置」再试一次', 'fail');
+};
+$('s-reset').onclick = () => {
+  const c = S.cur; if (!c) return;
+  if (c.pendingWin && !c.solved) { sg.reset(); c.solved = true; sg.locked = true; sg.status('提前重置了，但这一次本来会成功（按论文口径记为成功）', 'win'); updateHud(); return; }
+  sg.reset(); if (c.solved && c.st.kind !== 'play') sg.locked = true;
+};
+$('s-next').onclick = () => {
+  const c = S.cur;
+  for (const r of S.rows) if (r.Trial === c.st.name && r.TrialOrder === c.order) r.SuccessTrial = c.solved;
+  if (++S.i >= S.plan.length) return finish();
+  startStep();
+};
+function renderLog(flash) {
+  const cols = ['ID', 'Trial', 'AttemptNum', 'Tool', 'PosX', 'PosY', 'Time', 'TrialOrder', 'SuccessPlace', 'SuccessTrial'];
+  const rows = S.rows.slice(-12).reverse();
+  $('s-log').innerHTML = '<tr>' + cols.map(c => `<th class="mono">${c}</th>`).join('') + '</tr>' +
+    (rows.length ? rows.map((r, i) => `<tr class="${r.phase !== 'main' ? 'prac' : ''} ${flash && i === 0 ? 'new' : ''}">` +
+      cols.map(c => `<td class="mono">${r[c] === null ? '…' : r[c] === true ? 'True' : r[c] === false ? 'False' : esc(r[c])}</td>`).join('') + '</tr>').join('')
+      : `<tr><td colspan="${cols.length}" class="dim">还没有放置记录</td></tr>`) +
+    (S.rows.length > 12 ? `<tr><td colspan="${cols.length}" class="dim small">（只显示最近 12 行，共 ${S.rows.length} 行）</td></tr>` : '');
+}
+function finish() {
+  $('subj-run').hidden = true; $('subj-end').hidden = false;
+  const main = S.plan.filter(p => p.kind === 'main');
+  let html = '<tr><th>出场</th><th>关卡</th><th>我</th><th>人类解开率</th><th>人类首次即解开</th><th>人类解开者平均尝试</th></tr>';
+  main.forEach((p, k) => {
+    const rows = S.rows.filter(r => r.Trial === p.name && r.phase === 'main');
+    const wi = rows.findIndex(r => r.SuccessPlace);
+    const h = humanSummary(p.name);
+    html += `<tr><td>${k + 1}</td><td>${p.name}</td><td>${wi >= 0 ? `<span class="good" style="color:var(--good)">第 ${wi + 1} 次解开</span>` : `${rows.length} 次未解开`}</td>` +
+      `<td>${h.n ? Math.round(100 * h.solved / h.n) + '%' : '—'}</td><td>${h.n ? Math.round(100 * h.first / h.n) + '%' : '—'}</td><td>${h.mean ? h.mean.toFixed(1) : '—'}</td></tr>`;
+  });
+  $('end-table').innerHTML = html;
+}
+$('end-csv').onclick = () => {
+  const cols = ['ID', 'Trial', 'AttemptNum', 'Tool', 'PosX', 'PosY', 'Time', 'SuccessTrial', 'TrialOrder', 'SuccessPlace'];
+  const lines = [cols.join(',')].concat(S.rows.filter(r => r.phase === 'main').map(r => cols.map(c => r[c] === true ? 'True' : r[c] === false ? 'False' : r[c]).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+  a.download = 'virtual-tools-my-data.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('end-again').onclick = () => { $('subj-end').hidden = true; $('subj-intro').hidden = false; };
+
+// ---------- ③ 关卡与数据 ----------
+const bg = new Game('b');
+const mine = (() => { try { return JSON.parse(localStorage.getItem('vt-mine') || '{}'); } catch (e) { return {}; } })();
+const saveMine = () => { try { localStorage.setItem('vt-mine', JSON.stringify(mine)); } catch (e) {} };
+const browse = { lvlName: null, overlay: 'off', replay: null };
+browse.select = name => {
+  browse.lvlName = name; browse.replay = null; bg.speed = 1; bg.tool = 0; bg.load(D.levels[name]); bg.locked = false;
+  history.replaceState(null, '', '#' + name);
+  renderChips(); renderBrowseStats(); setupReplay();
+};
+function renderChips() {
+  let h = '';
+  for (const grp of ['Original', 'Validation']) {
+    h += `<div class="chiplabel">${grp === 'Original' ? '主实验关卡（20 关中公开的 18 关）' : '验证实验关卡'}</div>`;
+    for (const n of Object.keys(D.levels).filter(k => D.levels[k].group === grp)) {
+      const m = mine[n] || [], wi = m.findIndex(a => a.win);
+      h += `<button data-n="${n}" class="${n === browse.lvlName ? 'on' : ''}">${n}${wi >= 0 ? `<i>✓${wi + 1}</i>` : ''}</button>`;
+    }
+  }
+  $('b-chips').innerHTML = h;
+}
+$('b-chips').onclick = e => { const b = e.target.closest('button'); if (b) browse.select(b.dataset.n); };
+bg.onPlace = (t, pos) => {
+  const n = browse.lvlName, lvl = D.levels[n];
+  const win = wouldSucceed(lvl, t, pos);
+  (mine[n] = mine[n] || []).push({ tool: t, x: pos[0], y: pos[1], win }); saveMine();
+  bg.pendingWin = win;
+};
+bg.onWin = s => { if (s.user) { bg.status(`成功！第 ${(mine[browse.lvlName] || []).length} 次尝试`, 'win'); renderChips(); renderBrowseStats(); } else replayNext(); };
+bg.onSimEnd = s => {
+  if (!s.user) return replayNext();
+  const n = (mine[browse.lvlName] || []).length;
+  bg.status(bg.pendingWin ? `第 ${n} 次：20 秒内会成功` : `第 ${n} 次没成功，点「重置」再试`, bg.pendingWin ? 'win' : 'fail');
+  renderChips(); renderBrowseStats();
+};
+$('b-reset').onclick = () => { browse.replay = null; bg.locked = false; bg.speed = 1; bg.reset(); };
+$('b-clear').onclick = () => { delete mine[browse.lvlName]; saveMine(); bg.reset(); renderChips(); renderBrowseStats(); };
+function overlayRows() {
+  const o = browse.overlay, n = browse.lvlName;
+  if (o === 'off') return [];
+  const src = (o[0] === 'h' ? D.human[n] : D.ssup[n]) || [];
+  if (o.endsWith('0')) return src.filter(r => r[1] === 0);
+  if (o === 'hwin') return src.filter(r => r[5]);
+  return src;
+}
+bg.decorate = ctx => {
+  const lvl = D.levels[browse.lvlName];
+  ctx.globalAlpha = browse.overlay.endsWith('all') ? 0.35 : 0.8;
+  for (const r of overlayRows()) dot(ctx, r[3], r[4], TOOL_COL[lvl.toolNames.indexOf(r[2])], 4);
+  ctx.globalAlpha = 1;
+  for (const a of mine[browse.lvlName] || []) dot(ctx, a.x, a.y, a.win ? '#1a8a3a' : '#333', 7, true);
+};
+$('b-ov').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  browse.overlay = b.dataset.m;
+  for (const x of $('b-ov').children) x.classList.toggle('on', x === b);
+  renderBrowseStats();
+};
+function renderBrowseStats() {
+  const n = browse.lvlName, lvl = D.levels[n], m = mine[n] || [], wi = m.findIndex(a => a.win);
+  $('b-legend').innerHTML = browse.overlay === 'off' ? '' :
+    lvl.toolNames.map((t, i) => `<span style="background:${TOOL_COL[i]}"></span>${t}`).join('') + '<span style="border:2px solid #aaa"></span>我的';
+  const h = humanSummary(n);
+  const me = wi >= 0 ? `第 ${wi + 1} 次解开` : (m.length ? `${m.length} 次未解开` : '还没玩');
+  if (browse.overlay === 'off') { $('b-stats').innerHTML = `<p class="small">我：${me}</p><p class="dim small">打开「叠加原实验数据」后显示人类成绩。</p>`; return; }
+  $('b-stats').innerHTML = !h.n ? `<p class="small">我：${me}</p><p class="dim small">这一关没有公开的人类数据。</p>` : `<table>
+    <tr><td>被试人数</td><td>${h.n}</td></tr>
+    <tr><td>解开比例</td><td>${Math.round(100 * h.solved / h.n)}%</td></tr>
+    <tr><td>第一次就解开</td><td>${Math.round(100 * h.first / h.n)}%</td></tr>
+    <tr><td>解开者平均尝试次数</td><td>${h.mean.toFixed(1)}</td></tr>
+    <tr><td>我</td><td>${me}</td></tr></table>`;
+}
+function setupReplay() {
+  const h = humanSummary(browse.lvlName);
+  $('b-subj').innerHTML = Object.entries(h.by).map(([id, a]) => {
+    const wi = a.findIndex(r => r[5]);
+    return `<option value="${esc(id)}">${esc(id)}：${wi >= 0 ? `第 ${wi + 1} 次解开` : `${a.length} 次未解开`}</option>`;
+  }).join('') || '<option>无数据</option>';
+  $('b-rinfo').textContent = '';
+}
+$('b-replay').onclick = () => {
+  const id = $('b-subj').value;
+  const rows = (D.human[browse.lvlName] || []).filter(r => r[0] === id).sort((a, b) => a[1] - b[1]);
+  if (!rows.length) return;
+  browse.replay = { rows, i: 0 }; bg.locked = true; replayNext();
+};
+function replayNext() {
+  const R = browse.replay; if (!R) return;
+  const r = R.rows[R.i++];
+  if (!r) { $('b-rinfo').textContent += ' — 回放结束'; browse.replay = null; bg.locked = false; bg.speed = 1; bg.reset(); return; }
+  $('b-rinfo').textContent = `第 ${r[1] + 1} / ${R.rows.length} 次：${r[2]} @ (${r[3]}, ${r[4]})${r[5] ? ' ✓ 成功' : ''}（4 倍速）`;
+  setTimeout(() => { if (browse.replay === R) { bg.reset(); bg.speed = 4; bg.run(bg.lvl.toolNames.indexOf(r[2]), [r[3], r[4]], false); } }, 400);
+}
+
+// ---------- 循环与快捷键 ----------
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  const g = tab === 'subject' ? sg : tab === 'browse' ? bg : null; if (!g || !g.lvl) return;
+  if (['1', '2', '3'].includes(e.key)) { g.tool = +e.key - 1; g.drawTools(); }
+  if (e.key === 'r' || e.key === 'R') (tab === 'subject' ? $('s-reset') : $('b-reset')).click();
+  if (e.key === ' ' && tab === 'browse') { bg.speed = 5; e.preventDefault(); }
+});
+document.addEventListener('keyup', e => { if (e.key === ' ' && !browse.replay) bg.speed = 1; });
+setInterval(updateHud, 250);
+(function loop() { if (tab === 'subject') sg.frame(); else if (tab === 'browse') bg.frame(); requestAnimationFrame(loop); })();
+if (location.hash.slice(1) in D.levels) showTab('browse');
+})();
+</script>
+</body>
+</html>

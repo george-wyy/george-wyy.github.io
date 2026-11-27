@@ -99,6 +99,44 @@ canvas.world{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6
 .chk.on{border-color:#aaa;background:#262626}
 .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;margin:6px 0}
 .flow span{background:#1f1f1f;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.concept{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.cbox{border:1px solid var(--line);border-radius:10px;padding:10px;background:#161616;flex:1 1 0;min-width:260px}
+.cbox.learn{border-color:var(--accent);flex:0 0 180px;min-width:0}
+.cbox .ch{font-size:12.5px;color:var(--dim);margin-bottom:6px}
+.cg{display:grid;grid-template-columns:repeat(4,minmax(96px,1fr));gap:6px}
+.cc{background:#1f1f1f;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.4}
+.cc b{display:block;font-size:14px}
+.cc span{color:var(--dim)}
+.carr{align-self:center;font-size:22px;color:var(--dim)}
+.fcard{min-height:150px}
+.fcard .ft{font-weight:600;margin-bottom:2px}
+.fcard .fm{font:13px/1.6 ui-monospace,Menlo,monospace;background:#0c0c0c;border-radius:6px;padding:4px 8px;margin:4px 0;overflow-wrap:anywhere}
+.fcard .fm b{color:#fff}
+details.drawer{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:4px 12px;background:#141414}
+details.drawer summary{cursor:pointer;color:var(--dim);font-size:14px;padding:6px 0}
+details.drawer[open]{padding-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#161616;font-size:12.5px;color:var(--dim)}
+.stat b{display:block;font-size:24px;color:var(--fg);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#161616;cursor:pointer;font-size:12px;color:var(--dim)}
+.tile.on{border-color:#ddd;background:#232323}
+.tile.hum{cursor:default}
+.tile .tn{color:var(--fg);font-size:13.5px;font-weight:600}
+.tile .pips{margin:4px 0}
+.tile .pips i{font-style:normal;font-size:11px;padding:0 5px;border-radius:4px;border:1px solid #333;margin-right:3px;color:#555}
+.tile .pips i.on{color:#eee;border-color:#888}
+.tile .tv{font:600 19px ui-monospace,Menlo,monospace;color:var(--fg)}
+.tile .bar{height:4px;border-radius:2px;background:#333;margin:3px 0 2px}
+.tile .bar i{display:block;height:4px;border-radius:2px}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.tri .box{margin-top:0;padding:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:12px;padding:2px 10px;background:#161616;color:var(--dim);border:0;cursor:pointer}
+.seg button.on{background:#333;color:#fff}
+.fx{display:inline-block;width:18px;height:18px;line-height:17px;text-align:center;border-radius:50%;border:1px solid #7b5bd6;color:#b9a6f2;font-size:12px;cursor:help;font-style:italic}
+#ftip{position:fixed;z-index:50;max-width:340px;background:#000e;border:1px solid #7b5bd6aa;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.55;display:none;pointer-events:none}
+@media (max-width:760px){.tri,.stats{grid-template-columns:1fr 1fr}.cg{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.spgrid,.cards{grid-template-columns:1fr}}
 @media (max-width:640px){main{padding:12px 10px 32px}.page{padding:14px 12px}.toolbox canvas{width:84px;height:84px}.grid2{grid-template-columns:1fr}}
 </style>
@@ -250,98 +288,96 @@ canvas.world{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6
 
 <!-- ============ ④ SSUP ============ -->
 <section id="t-ssup" hidden>
-  <h2>先回答：它不训练，为什么能像人？</h2>
-  <p>"不训练"不等于"什么都不知道"。SSUP 的知识不是学出来的，而是<b>建模者直接写进去的</b>；它在一关里唯一要"学"的，只是 14 个数（选哪个工具，以及工具放在哪儿的高斯分布）。</p>
-  <div class="tw"><table class="kv">
-    <tr><th></th><th>人</th><th>SSUP</th><th>DQN（对照）</th></tr>
-    <tr><td><b>感知</b>：场景里有什么</td><td>眼睛看</td><td><b>直接读游戏引擎里的物体列表</b>：每个物体的形状、位置、能不能动、哪个是红球、目标在哪。没有视觉这一步 <span class="tag si">SI 原文</span></td><td>从 90×90 像素图里自己学</td></tr>
-    <tr><td><b>物理知识</b>：放下去会怎样</td><td>一辈子的直觉物理</td><td><b>一个完整的物理引擎</b>（和游戏本身同一个 chipmunk），只在碰撞处加了噪声</td><td>没有，只能从奖励里间接学</td></tr>
-    <tr><td><b>先验</b>：先往哪儿想</td><td>"对着会动的东西下手"</td><td>手写规则：在能动的物体附近采样</td><td>在 5000 个随机关卡上训练 15 万次</td></tr>
-    <tr><td><b>目标感</b>：差一点算多好</td><td>"差一点就进了"</td><td>手写奖励：红球离目标近了多少（公式 3）</td><td>同一个奖励</td></tr>
-  </table></div>
-  <p>所以论文的论点不是"不用知识也能学得快"，恰恰相反：<b>只要带着一个能在脑子里预演的物理模型和一个"对物体下手"的先验，几次试错就够了</b>。DQN 就是反例：它要从像素里自己学这些，5000 关练下来也没法跨关泛化（平均 7.5 次，正确率 34%，和瞎猜差不多）。</p>
-  <div class="box tip"><b>那它是不是蒙特卡洛式的随机乱选？</b>采样那一步确实是随机的。但和瞎猜比有三处不同：① 只在会动的物体附近采；② <b>每个候选先在脑子里模拟 4 次打分</b>，大多数烂点子根本不会真放出去，这是最关键的一步（瞎猜平均 8.9 次，SSUP 4.2 次）；③ 真放失败后，策略会往"差一点就成"的方向收拢。下面的单步演示把这三件事一步步展示出来，并且可以分别关掉。</div>
+  <div class="concept">
+    <div class="cbox"><div class="ch">写进去的知识（建模者给的，<b>不训练</b>）</div>
+      <div class="cg">
+        <div class="cc"><b>感知</b><span>直接读引擎里的物体列表，没有视觉</span></div>
+        <div class="cc"><b>物理</b><span>和游戏同一个引擎，碰撞处加噪声</span></div>
+        <div class="cc"><b>先验</b><span>在会动的物体附近想</span></div>
+        <div class="cc"><b>奖励</b><span class="mono">r = 1 − d / d₀</span></div>
+      </div></div>
+    <div class="carr">+</div>
+    <div class="cbox learn"><div class="ch">一关之内学的</div>
+      <div class="cc"><b>策略 π</b><span>选哪个工具 + 每个工具放哪儿的高斯<br><b class="mono" style="display:inline;font-size:13px">2 + 12 = 14 个数</b></span></div></div>
+  </div>
+  <p class="dim small" style="text-align:center">对照：DQN 的知识全靠训练（5000 关、15 万次），换到新关卡上和瞎猜差不多。</p>
 
-  <h2>为什么有些关它比人还快</h2>
-  <p class="dim small">每关人（白）和作者的 SSUP（蓝）平均要放几次（没解出记 10 次）。按"人比模型多用几次"排序。点一关可以在下面的演示里加载它（Towers 两关的关卡文件未公开）。</p>
-  <div id="sp-dumb" class="chart"></div>
-  <p class="small">最典型的是 <b>Falling (A)</b>：SSUP 的先验对"在杯子上面"和"在杯子下面"一视同仁，模拟器很快发现"在杯子底下垫一块"就能把球倒出来，平均 1.0 次就解开；人却强烈倾向"从上面砸"，平均要 5.2 次（论文 Model limitations 一节）。这说明人的先验是<b>依赖情境的</b>，比 SSUP 那条简单规则更丰富，有时帮忙、有时拖后腿。反过来，Chaining、Launch (A) 等关人更快。</p>
-
-  <h2>单步看 SSUP 怎么想 <span class="tag mine">本页复现</span></h2>
-  <p class="dim small">作者的 SSUP 代码没有公开。这里按补充材料 SI §2 用 JavaScript 重写，物理引擎和碰撞噪声模块（NoisyPG）用的是作者仓库里的原件。机制一致，但细节（先验的截断方式、策略的参数化）SI 没写全，所以成绩偏弱：本页在 17 个可玩主关卡上各跑 8 遍，平均解出约 57%，作者的 SSUP 约 77%。定性规律是对的（Falling (A)、Shafts、Unbox 很快，SeeSaw、Chaining 很难），下方"连续跑"可以逐关对比。</p>
-  <div class="row center"><select id="sp-level"></select>
-    <button class="btn sm" id="sp-reset">重来</button><button class="btn sm" id="sp-seed">换个随机种子</button><span class="dim small" id="sp-seedlbl"></span></div>
-  <div class="row center" id="sp-comp"></div>
+  <h2>一步一步看它怎么想 <span class="tag mine">本页复现</span></h2>
+  <div class="row center"><select id="sp-level"></select><span id="sp-comp"></span>
+    <button class="btn sm" id="sp-reset">重来</button><button class="btn sm" id="sp-seed">换种子</button><span class="dim small" id="sp-seedlbl"></span></div>
   <div class="spgrid">
-    <ol class="algo" id="sp-algo"></ol>
+    <div>
+      <div id="sp-loop"></div>
+      <div class="row center">
+        <button class="btn primary sm" id="sp-step">下一步</button><button class="btn sm" id="sp-auto">自动</button><button class="btn sm" id="sp-end">跑到结束</button>
+        <select id="sp-speed"><option value="900">慢</option><option value="350" selected>中</option><option value="60">快</option></select>
+      </div>
+      <div class="box fcard" id="sp-read"></div>
+      <div class="box"><div class="small dim">策略 π（画布上的彩色椭圆）</div><div id="sp-pol"></div></div>
+    </div>
     <div>
       <canvas class="world" id="sp-canvas" width="600" height="600" style="cursor:default"></canvas>
       <div class="small legend" id="sp-legend"></div>
     </div>
   </div>
-  <div class="row center">
-    <button class="btn primary" id="sp-step">下一步</button><button class="btn" id="sp-auto">自动播放</button><button class="btn" id="sp-end">跑到结束</button>
-    <select id="sp-speed"><option value="900">慢</option><option value="350" selected>中</option><option value="60">快</option></select>
-  </div>
-  <div class="box" id="sp-read"></div>
-  <div class="grid2">
-    <div class="box"><h3>策略 π 现在的样子</h3><div id="sp-pol"></div>
-      <p class="dim small">每个工具一个二维高斯（画布上的彩色椭圆 = 1σ/2σ），加一个"选哪个工具"的概率。共 2+12 个参数，就是 SSUP 在这一关要学的全部东西。</p></div>
-    <div class="box"><h3>参数 <span class="dim small" style="font-weight:400">改完点「重来」生效</span></h3><div id="sp-params"></div></div>
-  </div>
-  <div class="box"><h3>连续跑 <span id="sp-bn-l">20</span> 遍，和人、和作者的 SSUP 比 <span class="tag mine">本页复现</span></h3>
+  <details class="drawer"><summary>参数和开局分布（改完点「重来」生效）</summary><div id="sp-params"></div></details>
+  <div class="box"><h3>同一设置连跑 20 遍，和人、作者的 SSUP 比</h3>
     <div class="row"><button class="btn sm" id="sp-batch">开始</button><button class="btn sm" id="sp-bstop" disabled>停止</button><span class="small" id="sp-bprog"></span></div>
     <div id="sp-bchart" class="chart"></div></div>
+  <p class="dim small">作者没公开 SSUP 代码，这里按 SI §2 用 JavaScript 重写，物理引擎和碰撞噪声模块用的是作者仓库里的原件。按 SI 文字实现时 18 个可玩关平均解出约 57%（作者 77%）；在上面的抽屉里把开局换成作者的分布，可到约 81%。差距在哪，见下面"追问 1"。</p>
 
-  <h2>四个组件的公式</h2>
+  <h2>为什么有些关它比人还快</h2>
+  <div id="sp-dumb" class="chart"></div>
+  <p class="small dim">每关平均放几次（未解出记 10），按"人比模型多用几次"排序，点一关可在上面的演示里加载。最典型的是 Falling (A)：人倾向"从上面砸"，SSUP 的先验对杯子上下一视同仁，很快发现"在底下垫一块"就行。</p>
+
+  <h2>追问 1：先验是不是偷看了答案？</h2>
+  <div class="stats" id="sp-ftstats"></div>
+  <div id="sp-first" class="chart"></div>
+  <div class="cards">
+    <div class="box small"><b>不是偷看的证据</b><br>规则不针对具体关卡；新设计的 10 关参数一个不改，模型 0.72、人 0.74；Falling (A) 模型第一次就 97% 成功、人只有 15%，它并没有在模仿人。</div>
+    <div class="box small"><b>站得住的质疑</b><br>按 SI 文字实现的先验，第一次成功率和瞎猜差不多。作者的开局分布已经包含开局模拟，二者在公开数据里分不开；论文也没报告"只用先验"时第一次有多准。</div>
+  </div>
+
+  <h2>追问 2：脑内模拟的噪声是越小越好吗？</h2>
+  <div class="grid2"><div id="sp-noise-acc" class="chart"></div><div id="sp-noise-ab" class="chart"></div></div>
+  <p class="small">没有噪声时模型解得最多，但太快太准，反而最不像人；默认的少量噪声最像人。所以噪声不是缺陷，而是"人对碰撞的预测本来就不准"这一假设。论文所有参数都按"像不像人"（ABCS）来评，和 SI 图 S1 的趋势一致。</p>
+  <p class="dim small">本页复现：开局用作者的分布，σφ 和 σe 一起调，18 关 × 8 遍。</p>
+
+  <details class="drawer"><summary>四个组件的完整公式</summary>
   <div class="cards">
     <div class="box"><h3>① 以物体为中心的先验 <span class="tag si">SI §2A</span></h3>
-      <p class="small">均匀地挑一个<b>会动的</b>物体 → x：在它的包围盒里近似均匀，出了边缘按 σx 衰减 → y：<span class="mono">y ~ N(物体中心 y, σy)</span>，并截断到这个 x 上能合法放下的位置（落在放不下的地方就挪到最近能放的位置，所以很多样本贴着地面或物体表面）→ 工具随机。</p>
-      <p class="small dim">演示里的灰色小点就是先验采样。关掉「先验」= No Prior：整屏均匀乱撒。</p>
+      <p class="small">均匀挑一个会动的物体 → x 在它的包围盒里近似均匀、出边缘按 σx 衰减 → <span class="mono">y ~ N(物体中心 y, σy)</span>，截断到这个 x 上能合法放下的位置 → 工具随机。</p>
       <button class="btn sm" id="sp-showprior">在画布上撒 300 个先验样本</button></div>
-    <div class="box"><h3>② 带噪声的脑内模拟 <span class="tag si">SI §2B 式 1</span></h3>
-      <p class="mono small">φ′ ~ wrappedNormal(φ, σφ)　　e′ ~ N(e, σe), e′ &gt; 0</p>
-      <p class="small">每次碰撞，作用力方向 φ 和弹性 e 各加一点噪声，所以同一个动作模拟 n_sims = 4 次会得到 4 条不同的轨迹（画布上的 4 条虚线）。这模拟的是人对碰撞的预测本来就不准。把 σφ 调大，4 条线会散得更开。</p></div>
-    <div class="box"><h3>③ 奖励："差一点"有多好 <span class="tag si">SI §2C.2 式 3</span></h3>
-      <p class="mono small">r = 1 − min<sub>t,obj</sub> d(obj, goal | 放了工具) ／ min<sub>t,obj</sub> d(obj, goal | 什么都不放)</p>
-      <p class="small">取整段轨迹里红球离目标的<b>最近</b>距离，再除以"什么都不做"时的最近距离。衡量的是"这次干预改变了多少"，而不是绝对距离。进了目标 r = 1；让情况更糟则 r &lt; 0。平均奖励 r̂ &gt; 阈值 T 就真放；连想 n_iters = 5 个都不过阈值，就放想过的最好那个。</p></div>
-    <div class="box"><h3>④ 策略梯度更新 <span class="tag si">SI §2C 式 2</span></h3>
-      <p class="mono small">θ ← θ + α · r · ∇<sub>θ</sub> log π<sub>θ</sub>(a)</p>
-      <p class="small">REINFORCE（Williams 1992）：奖励高的动作，提高它的概率，高斯往它挪；奖励为负的就推开。脑内模拟的 r̂ 和真实结果 r 都用来更新。每次真放之后，还会在脑子里模拟"同一位置换另外两个工具会怎样"，三个结果一起更新（反事实更新，SI §2C.1）。</p>
-      <p class="small dim">SI 没写位置参数怎么归一化。本页用的是"往样本挪 min(1, 5αr) 的比例"的自然梯度形式，这是本页自己的选择。</p></div>
-  </div>
-  <h3 style="margin-top:14px">10 个超参数 <span class="tag inf">读自 SI 图 S1 虚线</span></h3>
-  <p class="dim small">没有拟合人类数据，而是手动选定后做单参数敏感性分析：在较大范围内结果都差不多，验证实验的 10 关也沿用同一组参数。正文只明确给出了 n_sims = 4、n_iters = 5、最多放 10 次，其余数值是从图 S1 的虚线读出来的近似值。</p>
-  <div class="tw" id="sp-ptable"></div>
+    <div class="box"><h3>② 带噪声的脑内模拟 <span class="tag si">SI 式 1</span></h3>
+      <p class="mono small">φ′ ~ wrappedNormal(φ, σφ)　e′ ~ N(e, σe)</p>
+      <p class="small">每次碰撞，作用力方向和弹性各加一点噪声，其余（形状、质量、摩擦、重力）和真实引擎完全一样。没有碰撞时两者一模一样。</p></div>
+    <div class="box"><h3>③ 奖励 <span class="tag si">SI 式 3</span></h3>
+      <p class="mono small">r = 1 − min d(放了工具) ／ min d(什么都不放)</p>
+      <p class="small">进了目标 r = 1；更糟则 r &lt; 0。模拟平均 r̂ &gt; T 才真放；连想 n_iters 个都不过，就放想过的最好那个。</p></div>
+    <div class="box"><h3>④ 策略梯度 <span class="tag si">SI 式 2</span></h3>
+      <p class="mono small">θ ← θ + α · r · ∇log π(a)</p>
+      <p class="small">REINFORCE：奖励高就往它挪、概率升高；为负就推开。真放后还会模拟"同一位置换另两个工具"一起更新（反事实）。位置参数的归一化 SI 没写，本页用"往样本挪 min(1, 5αr) 的比例"。</p></div>
+  </div></details>
 </section>
 
 <!-- ============ ⑤ 模型对比 ============ -->
 <section id="t-models" hidden>
   <div class="row center" id="m-set"><button class="btn sm on" data-s="orig">主实验 20 关（94 人）</button><button class="btn sm" data-s="cv">验证实验 10 关（50 人）</button></div>
-  <h2>7 个模型，每个拆掉或换掉了什么</h2>
-  <p class="dim small">数字都是本页从作者公开的逐次放置数据现算的（每个模型每关 250 次运行），括号里是论文表 S2/S3 的值。点一行，下面的图就切到那个模型。</p>
-  <div class="tw" id="m-matrix"></div>
-  <div class="box" id="m-detail"></div>
-
-  <h2>指标 1：累计解出曲线和 ABCS</h2>
-  <div class="row center"><select id="m-level"></select></div>
-  <div class="row center small" id="m-series"></div>
-  <div id="m-cum" class="chart"></div>
-  <div class="box small" id="m-abcs"></div>
-
-  <h2>指标 2：逐关对比（相关 r、RMSE）</h2>
-  <div class="row center"><button class="btn sm on" data-k="att">平均尝试次数</button><button class="btn sm" data-k="acc">正确率</button></div>
-  <div id="m-scatter" class="chart"></div>
-  <div class="box small" id="m-corr"></div>
-
-  <h2>指标 3：放在哪儿（第一次 / 解开那次）</h2>
-  <div class="row center" id="m-plk"><button class="btn sm on" data-k="first">第一次放置</button><button class="btn sm" data-k="last">解开那次</button></div>
-  <div class="stage"><canvas class="world" id="m-canvas" width="600" height="600" style="cursor:default"></canvas>
-    <p class="small legend" id="m-plegend"></p></div>
-  <p class="dim small">色块 = 所选模型的放置密度（颜色 = 工具），黑圈 = 人类被试的放置，对应论文图 6B 和 S11、S12。论文用核密度估计（KDE）把模型样本变成概率，再算"人类这次放置在模型下的似然"，见下方公式卡。</p>
-
-  <h2>所有指标的公式</h2>
-  <div class="cards" id="m-cards"></div>
+  <div class="tiles" id="m-tiles"><p class="dim">加载模型数据（约 0.5 MB）…</p></div>
+  <div class="box small" id="m-detail"></div>
+  <div class="row center"><select id="m-level"></select><span class="dim small">也可以点散点图里的一关</span></div>
+  <div class="tri">
+    <div class="box"><h3>累计解出 <span class="fx" data-f="abcs">ƒ</span></h3><div id="m-cum" class="chart"></div><p class="small mono" id="m-abcs"></p></div>
+    <div class="box"><h3>逐关对比 <span class="fx" data-f="corr">ƒ</span></h3>
+      <div class="seg" id="m-sk"><button class="on" data-k="att">尝试次数</button><button data-k="acc">正确率</button></div>
+      <div id="m-scatter" class="chart"></div><p class="small mono" id="m-corr"></p></div>
+    <div class="box"><h3>放在哪儿 <span class="fx" data-f="kde">ƒ</span></h3>
+      <div class="seg" id="m-plk"><button class="on" data-k="first">第一次</button><button data-k="last">解开那次</button></div>
+      <canvas class="world" id="m-canvas" width="600" height="600" style="cursor:default;margin-top:6px"></canvas>
+      <p class="small legend" id="m-plegend"></p></div>
+  </div>
+  <p class="dim small">所有数字都由作者公开的逐次放置数据现算（每个模型每关 250 次运行）；平均尝试次数和正确率与论文表 S2/S3 一致，鼠标停在方块上可看论文原值。</p>
+  <details class="drawer"><summary>其他指标：放置似然、可混淆度、显著性检验、计数口径</summary><div class="cards" id="m-cards"></div></details>
 </section>
 </div></main>
 

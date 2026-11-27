@@ -127,6 +127,11 @@
   }
   function samplePrior(game, rng, o) {
     const objs = game.level.world.objects;
+    if (o.priorSamples && o.priorSamples.length) { // diagnostic: borrow an empirical prior (flat [toolIdx,x,y,...])
+      const P = o.priorSamples, n = P.length / 3;
+      for (let tries = 0; tries < 200; tries++) { const i = Math.floor(rng() * n) * 3, tool = game.tools[P[i]];
+        const pos = [P[i + 1] + 8 * normal(rng), P[i + 2] + 8 * normal(rng)]; if (game.valid(tool, pos)) return { tool, pos, obj: null }; }
+    }
     for (let tries = 0; tries < 200; tries++) {
       const tool = game.tools[Math.floor(rng() * game.tools.length)];
       let x, y, obj = null;

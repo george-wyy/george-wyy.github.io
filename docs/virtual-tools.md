@@ -11,7 +11,7 @@
 - `engine.js` 里还打包了作者的 NoisyPG（碰撞方向/弹性噪声，SI 式 1），供 ④ 的脑内模拟使用。
 - `demos/virtual-tools/models.js`：人类 + 7 个模型（SSUP、No Prior=`ablations_phys_mem`、No Simulation=`ablations_pri_mem`、No Updating=`ablations_pri_phys`、Parameter Tuning、DQN+Updating、Guessing）在主实验 20 关和验证实验 10 关上的累计解出曲线、平均尝试、正确率，以及每关最多 150 个首次/解开放置点。⑤ 打开时才加载。
 - `demos/virtual-tools/ssup.js`：**本页按 SI §2 重写的 SSUP**（作者算法代码未公开），生成器逐步产出事件供 ④ 单步演示。先验的"截断到合法位置"按"落到放不下处就挪到最近可放的 y"实现；策略梯度用"往样本挪 min(1, 5αr)"的自然梯度形式。17 个可玩主关卡各跑 8 遍平均解出约 57%，作者 SSUP 约 77%；页面上已注明。
-- `demos/virtual-tools/models-ui.js`：④⑤ 的界面代码。
+- `demos/virtual-tools/models-ui.js`：④⑤ 的界面代码。④ 用环形流程图做步进、每步一张代入真实数字的公式卡；"追问 1/2"两张图的数据写死在文件里：`OUR_PRIOR_FIRST` 来自 `play/prior_q.cjs`，`NOISE` 来自 `play/noise.cjs`（借作者开局，18 关 × 8 遍）。参数抽屉里的"借作者开局"走 `ssup.js` 的 `priorSamples` 选项（No Simulation 每次运行的第一次放置，含开局模拟，仅作诊断）。
 - 作者仓库没有放许可证文件（引擎部分为 MIT）。页面已注明来源并链接原仓库。
 
 ## 与原实验的差异

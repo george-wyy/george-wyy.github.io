@@ -5,6 +5,7 @@ const VT = window.VT, D = VT.D, W = 600, TOOL_COL = VT.TOOL_COL;
 const $ = id => document.getElementById(id);
 const clone = o => JSON.parse(JSON.stringify(o));
 const fmt = (x, d = 2) => (x === null || x === undefined || isNaN(x)) ? '–' : Number(x).toFixed(d);
+const tex = (t, d) => window.katex ? katex.renderToString(String(t), { throwOnError: false, displayMode: !!d }) : t;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const NICE = { Falling_A: 'Falling (A)', Falling_B: 'Falling (B)', Launch_A: 'Launch (A)', Launch_B: 'Launch (B)',
   Prevention_A: 'Prevention (A)', Prevention_B: 'Prevention (B)', Shafts_A: 'Shafts (A)', Shafts_B: 'Shafts (B)',
@@ -30,7 +31,7 @@ const META = {
   param: { label: 'Parameter Tuning', col: '#e24d8b', prior: 1, sim: 1, upd: 0, learn: '学世界：物体的密度、摩擦、弹性', train: '无（每关在线推断）',
     paper: { orig: [5.7, 0.65, 0.194], cv: [5.63, 0.68, 0.1] },
     desc: '另一种"学习"：动作永远从先验采，但每次失败后，用观察到的轨迹去推断物理参数 ψ（密度、摩擦、弹性），让模拟器更准。它和 No Updating 只差这一点，两者表现差不多，说明在这个游戏里"人在学物理参数"的假设并不必要。',
-    extra: '<p class="mono small">P(O | ψ) = Π<sub>obj</sub> Π<sub>t</sub> N(o<sup>t</sup><sub>obj</sub> ; μ<sup>t</sup><sub>obj</sub>, σ<sup>t</sup><sub>obj</sub>)　（SI 式 4）</p><p class="small">观察失败那次 20 秒轨迹上的 50 个时间点；对每组候选 ψ 模拟 20 次，得到每个物体每个时刻位置的高斯 (μ, σ)，相乘就是似然。先验：密度以 1、摩擦和弹性以 0.5 为中心，方差 0.025。用 Metropolis-Hastings（20 次迭代、5 条链、5 个 burn-in）做推断，在概率编程语言 Gen 里实现。</p>' },
+    extra: tex('P(O \\mid \\psi) = \\prod_{\\text{obj}} \\prod_t \\mathcal{N}\\big(o^t_{\\text{obj}};\\ \\mu^t_{\\text{obj}}, \\sigma^t_{\\text{obj}}\\big) \\quad \\text{(SI 式 4)}', 1) + '<p class="small">观察失败那次 20 秒轨迹上的 50 个时间点；对每组候选 ψ 模拟 20 次，得到每个物体每个时刻位置的高斯 (μ, σ)，相乘就是似然。先验：密度以 1、摩擦和弹性以 0.5 为中心，方差 0.025。用 Metropolis-Hastings（20 次迭代、5 条链、5 个 burn-in）做推断，在概率编程语言 Gen 里实现。</p>' },
   dqn: { label: 'DQN + Updating', col: '#0aac23', prior: 'DQN', sim: 0, upd: 1, learn: '一关之内更新（同 SSUP）', train: '5 个模板 × 900 关，15 万次',
     paper: { orig: [7.52, 0.34, 0.397], cv: [7.79, 0.33, 0.344] },
     desc: '用无模型深度强化学习替换"先验 + 模拟器"：先离线训练一个 DQN，测试时把它的输出当作提议分布，再用和 SSUP 一样的方式在线更新。它等价于"换了先验的 No Simulation"，表现接近瞎猜，说明从经验里学出来的通用策略很难跨关泛化。',
@@ -38,7 +39,7 @@ const META = {
       <p class="small">训练数据：从 Basic、Catapult、Shafts、Table、Towers 五个模板随机生成，每个模板 1000 关（900 训练 / 100 验证），只保留随机放置成功率在 3%–80% 之间的关卡。工具也随机生成（尺寸、90° 旋转）。ε-greedy 探索（线性衰减）、batch 32、学习率 2.5×10⁻⁴、RMSProp，训练到 15 万个样本时曲线已平稳。只在单个模板上训练时能学会，混在一起训练就只学到"发射"一种策略，学不会 Table 需要的"从下面托住"（SI 图 S3）。PPO 试过，连单模板都训不到高于随机。</p>` },
   guess: { label: 'Guessing', col: '#9887ef', prior: '随机', sim: 0, upd: 0, learn: '不学', train: '无',
     paper: { orig: [8.88, 0.32, 0.402], cv: [9.72, 0.21, 0.422] },
-    desc: '基线：随机选工具、在全屏随机找一个能放的位置，每次独立。公开数据只给了每关每个工具的随机成功率 p，曲线可以直接算：放到第 k 次已解出的比例 = 1 − (1 − p)<sup>k</sup>。' },
+    desc: '基线：随机选工具、在全屏随机找一个能放的位置，每次独立。公开数据只给了每关每个工具的随机成功率 p，曲线可以直接算：放到第 k 次已解出的比例 = ' + tex('1 - (1 - p)^k') + '。' },
 };
 const ORDER = ['ssup', 'noprior', 'nosim', 'noupd', 'param', 'dqn', 'guess'];
 
@@ -109,9 +110,9 @@ function cumChart(el, series, shade, opts) {
 
 // formula tooltips (hover / tap on .fx)
 const FX = {
-  abcs: '<b>ABCS</b>（Area Between Cumulative Solutions）= 两条累计曲线之间的阴影面积：<div class="mono">ABCS = (1/10) · Σ<sub>k=1..10</sub> |H(k) − M(k)|</div>H(k)、M(k) = 人 / 模型在第 k 次放置之内已解出的比例。0 = 完全重合。一个数同时概括"解出多少、用几次、多快"，所以论文拿它做主指标：调参（图 S1）和显著性检验都基于它。全部关卡时再对关卡取平均。',
-  corr: '每个点是一关。<div class="mono">r = Σ(x−x̄)(y−ȳ) / √[Σ(x−x̄)² Σ(y−ȳ)²]</div><div class="mono">RMSE = √[(1/n) Σ(x−y)²]</div>r 看"难的关是不是都难"（形状），RMSE 看绝对差距。论文正文报 r，表 S2/S3 报 RMSE，置信区间用 bootstrap。',
-  kde: '色块 = 模型 250 次运行的放置密度（颜色 = 工具），黑圈 = 人类的放置（论文图 6B、S11、S12）。论文用核密度估计把模型样本变成概率：<div class="mono">L = Σ log[(1−g)·KDE<sub>h</sub>(a) + g/面积]</div>再缩放到"随机 = 0、人与人之间的噪声上限 = 1"比较（图 S8）。',
+  abcs: '<b>ABCS</b>（Area Between Cumulative Solutions）= 两条累计曲线之间的阴影面积：' + tex('\\mathrm{ABCS} = \\frac{1}{10} \\sum_{k=1}^{10} \\lvert H(k) - M(k) \\rvert', 1) + 'H(k)、M(k) = 人 / 模型在第 k 次放置之内已解出的比例。0 = 完全重合。一个数同时概括"解出多少、用几次、多快"，所以论文拿它做主指标：调参（图 S1）和显著性检验都基于它。全部关卡时再对关卡取平均。',
+  corr: '每个点是一关。' + tex('r = \\frac{\\sum (x_i - \\bar x)(y_i - \\bar y)}{\\sqrt{\\sum (x_i - \\bar x)^2 \\sum (y_i - \\bar y)^2}}', 1) + tex('\\mathrm{RMSE} = \\sqrt{\\tfrac{1}{n} \\sum (x_i - y_i)^2}', 1) + 'r 看"难的关是不是都难"（形状），RMSE 看绝对差距。论文正文报 r，表 S2/S3 报 RMSE，置信区间用 bootstrap。',
+  kde: '色块 = 模型 250 次运行的放置密度（颜色 = 工具），黑圈 = 人类的放置（论文图 6B、S11、S12）。论文用核密度估计把模型样本变成概率：' + tex('L = \\sum_a \\log\\big[(1-g)\\,\\mathrm{KDE}_h(a) + g / |A|\\big]', 1) + '再缩放到"随机 = 0、人与人之间的噪声上限 = 1"比较（图 S8）。',
 };
 let ftip = null;
 function fxShow(el) { if (!ftip) { ftip = document.createElement('div'); ftip.id = 'ftip'; document.body.appendChild(ftip); }
@@ -138,6 +139,8 @@ const PARAMS = [ // key, symbol, meaning, min, max, step, source
   ['sigX', 'σx', '先验 x 的边缘衰减（px）', 0, 200, 5, '图 S1 ≈20'],
   ['sigY', 'σy', '先验 y 的标准差（px）', 0, 600, 10, '图 S1 ≈200'],
 ];
+const SYMTEX = { eps: '\\varepsilon', T: 'T', nSims: 'n_{\\text{sims}}', nInit: 'n_{\\text{init}}', nIters: 'n_{\\text{iters}}', alpha: '\\alpha',
+  sigPhi: '\\sigma_\\phi', sigE: '\\sigma_e', sigX: '\\sigma_x', sigY: '\\sigma_y' };
 const SP = { level: 'Bridge', seed: 1, opts: Object.assign({}, SSUP.DEFAULTS), borrow: false, gen: null, ev: null, prevPol: null,
   imagined: [], tried: [], anim: null, auto: null, busy: false, priorDots: null, started: false, batch: null };
 
@@ -158,7 +161,7 @@ function initSsupTab() {
       <label><input type="radio" name="sp-br" value="0" checked> 本页先验（按 SI 文字实现）</label>
       <label><input type="radio" name="sp-br" value="1"> 借作者的：No Simulation 每次运行的第一次放置（已含开局模拟，诊断用）</label></div>
     <div class="tw"><table><tr><th>符号</th><th>含义</th><th style="width:34%"></th><th>值</th><th>出处</th></tr>` +
-    PARAMS.map(([k, sym, m, a, b, st, src]) => `<tr><td class="mono">${sym}</td><td>${m}</td><td><input type="range" style="width:100%" min="${a}" max="${b}" step="${st}" value="${SP.opts[k]}" data-k="${k}"></td><td class="mono" id="spv-${k}">${SP.opts[k]}</td><td class="dim">${src}</td></tr>`).join('') +
+    PARAMS.map(([k, sym, m, a, b, st, src]) => `<tr><td>${tex(SYMTEX[k])}</td><td>${m}</td><td><input type="range" style="width:100%" min="${a}" max="${b}" step="${st}" value="${SP.opts[k]}" data-k="${k}"></td><td class="mono" id="spv-${k}">${SP.opts[k]}</td><td class="dim">${src}</td></tr>`).join('') +
     `<tr><td class="mono">—</td><td>最多真放几次</td><td></td><td class="mono">10</td><td class="dim">正文</td></tr></table></div>
     <p class="dim small">图 S1 只给了虚线位置，没有数字，这些值是读图得到的近似值。参数没有对人类数据做拟合，验证实验的 10 关也沿用同一组。</p>
     <div class="row"><button class="btn sm" id="sp-pdef">恢复默认</button></div>`;
@@ -239,12 +242,12 @@ function drawLoop(e) {
   const o = SP.opts, at = nodeOf(e), w = 330, h = 318;
   const verdict = e && e.type === 'simulate' && !e.init ? (e.rhat > o.T ? 'yes' : e.iter >= o.nIters ? 'best' : 'no') : null;
   const N = {
-    I: [10, 6, 310, 34, '开局：每个工具先想 ' + o.nInit + ' 个 → 初始化 π', ''],
-    S: [10, 62, 190, 40, '① 采样一个想法 a', o.usePrior ? (SP.borrow ? '借来的开局分布 / π' : 'ε 概率来自先验，否则来自 π') : '先验已关：整屏均匀 / π'],
-    M: [10, 122, 190, 40, '② 脑内模拟 ×' + o.nSims + ' → r̂', o.useSim ? '累计模拟 ' + (e ? e.nSimsTotal : 0) + ' 次' : '已关：想到就放'],
-    D: [10, 182, 190, 34, 'r̂ > T = ' + o.T + ' ?', verdict === 'yes' ? '是 → 去真放' : verdict === 'no' ? '否 → 只用 r̂ 更新' : verdict === 'best' ? '想满 ' + o.nIters + ' 个 → 放最好的' : ''],
-    A: [10, 236, 190, 40, '③ 真放 → 真实结果 r', '已真放 ' + (e ? e.nActions : 0) + ' / 10'],
-    U: [226, 134, 94, 52, '④ 更新 π', o.useUpdate ? 'θ += α·r·∇log π' : '已关'],
+    I: [10, 6, 310, 34, '开局：每个工具先想 ' + o.nInit + ' 个 → 初始化 ' + tex('\\pi'), ''],
+    S: [10, 62, 190, 40, '① 采样一个想法 ' + tex('a'), o.usePrior ? (SP.borrow ? '借来的开局分布 / ' + tex('\\pi') : tex('\\varepsilon') + ' 概率来自先验，否则来自 ' + tex('\\pi')) : '先验已关：整屏均匀 / ' + tex('\\pi')],
+    M: [10, 122, 190, 40, '② 脑内模拟 ×' + o.nSims + ' → ' + tex('\\hat r'), o.useSim ? '累计模拟 ' + (e ? e.nSimsTotal : 0) + ' 次' : '已关：想到就放'],
+    D: [10, 182, 190, 34, tex('\\hat r > T = ' + o.T) + ' ?', verdict === 'yes' ? '是 → 去真放' : verdict === 'no' ? '否 → 只用 ' + tex('\\hat r') + ' 更新' : verdict === 'best' ? '想满 ' + o.nIters + ' 个 → 放最好的' : ''],
+    A: [10, 236, 190, 40, '③ 真放 → 真实结果 ' + tex('r'), '已真放 ' + (e ? e.nActions : 0) + ' / 10'],
+    U: [212, 134, 110, 52, '④ 更新 ' + tex('\\pi'), o.useUpdate ? tex('\\Delta\\theta \\propto \\alpha\\, r\\, \\nabla\\log\\pi') : '已关'],
     E: [10, 290, 90, 24, '成功 ✓', ''],
     X: [110, 290, 90, 24, '放满 10 次', ''],
   };
@@ -257,15 +260,14 @@ function drawLoop(e) {
   s += arrow('M105,102 L105,121', '', 0, 0, at === 'M');
   s += arrow('M105,162 L105,181', '', 0, 0, at === 'M' && !!verdict);
   s += arrow('M105,216 L105,235', '是', 112, 230, verdict === 'yes' || verdict === 'best' || at === 'A');
-  s += arrow('M200,199 L240,199 L240,187', '否：用 r̂', 204, 212, verdict === 'no');
-  s += arrow('M200,256 L300,256 L300,187', '没成：用 r', 230, 270, at === 'U' && e && e.from === 'world');
-  s += arrow('M273,134 L273,82 L201,82', '再想', 280, 110, at === 'S' && SP.prevNode === 'U');
+  s += arrow('M200,199 L230,199 L230,187', '否：用模拟值', 204, 212, verdict === 'no');
+  s += arrow('M200,256 L300,256 L300,187', '没成：用真实值', 214, 270, at === 'U' && e && e.from === 'world');
+  s += arrow('M267,134 L267,82 L201,82', '再想', 274, 110, at === 'S' && SP.prevNode === 'U');
   s += arrow('M55,276 L55,289', '', 0, 0, at === 'E');
   s += arrow('M155,276 L155,289', '', 0, 0, at === 'X');
   for (const k in N) { const [x, y, nw, nh, t, sub] = N[k], on = k === at;
     s += `<g opacity="${off[k] ? .3 : 1}"><rect x="${x}" y="${y}" width="${nw}" height="${nh}" rx="8" fill="${on ? '#7b5bd6' : '#1c1c1c'}" stroke="${on ? '#b9a6f2' : '#ffffff33'}"/>
-      <text x="${x + 10}" y="${y + (sub ? 16 : nh / 2 + 4.5)}" fill="#fff" font-size="12.5" font-weight="600">${t}</text>
-      ${sub ? `<text x="${x + 10}" y="${y + 31}" fill="${on ? '#eee' : TXT}" font-size="10.5">${sub}</text>` : ''}</g>`; }
+      <foreignObject x="${x + 8}" y="${y + 1}" width="${nw - 12}" height="${nh - 2}"><div xmlns="http://www.w3.org/1999/xhtml" class="ln ${on ? 'on' : ''}" style="height:${nh - 2}px;display:flex;flex-direction:column;justify-content:center"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div></foreignObject></g>`; }
   $('sp-loop').innerHTML = svgWrap(w, h, s);
   SP.prevNode = at;
 }
@@ -282,7 +284,7 @@ function rBars(e) { // tiny chart: each simulated r, their mean r̂, and the thr
       <rect x="${Math.min(X(0), X(v))}" y="${y + 2}" width="${Math.max(2, Math.abs(X(v) - X(0)))}" height="9" rx="2" fill="${col}"/>
       <text x="${w}" y="${y + 10}" fill="${bold ? '#fff' : TXT}" font-size="10.5" text-anchor="end">${fmt(v)}</text>`; };
   e.rs.forEach((v, i) => s += row(i, v, `模拟 ${i + 1}${e.sims[i].success ? ' ✓' : ''}`, '#d6402e99'));
-  s += row(n, e.rhat, '平均 r̂', '#4cc38a', true);
+  s += row(n, e.rhat, '平均', '#4cc38a', true);
   return svgWrap(w + 6, h, s);
 }
 function renderEvent(e, final) {
@@ -296,39 +298,39 @@ function renderEvent(e, final) {
       <p class="small dim">关掉一个组件再跑 = 论文里的消融；下方「连跑 20 遍」把很多遍画成曲线。</p>`;
   } else if (e.type === 'start') {
     h = `<div class="ft">读入场景</div><p class="small">会动的物体：${e.dynamic.map(esc).join('、')}。先模拟一次"什么都不放"：</p>
-      <div class="fm">d₀ = 红球离目标的最近距离 = <b>${fmt(e.baseline, 0)} px</b></div><p class="small dim">之后每个奖励都是 r = 1 − d / d₀。</p>`;
+      <div class="fm">${tex(`d_0 = \\mathbf{${fmt(e.baseline, 0)}}\\ \\text{px}`)}（什么都不放时红球离目标的最近距离）</div><p class="small dim">之后每个奖励都是 ${tex('r = 1 - d / d_0')}。</p>`;
   } else if (e.type === 'sample') {
     const g = e.policy.g[toolIdx(e.a.tool)], p = e.policy.p[toolIdx(e.a.tool)];
     h = `<div class="ft">${e.init ? '开局 · ' : ''}① 采样：${tname(e.a.tool)} @ ${P2(e.a.pos)}</div>`;
-    if (e.from === 'policy') h += `<div class="fm">a ~ π：P(${e.a.tool}) = <b>${fmt(p)}</b>，位置 ~ N(μ = ${P2([g.mx, g.my])}, σ = ${P2([g.sx, g.sy])})</div><p class="small dim">画布：虚线从这个工具的椭圆中心连到采到的点。</p>`;
-    else if (e.from === 'uniform') h += `<div class="fm">先验已关：x, y ~ U(0, 600)</div><p class="small dim">整屏均匀，多半碰不到任何东西。</p>`;
+    if (e.from === 'policy') h += `<div class="fm">${tex(`a \\sim \\pi:\\ P(\\text{${e.a.tool}}) = \\mathbf{${fmt(p)}},\\ \\ (x, y) \\sim \\mathcal{N}\\big(\\mu = ${P2([g.mx, g.my])},\\ \\sigma = ${P2([g.sx, g.sy])}\\big)`)}</div><p class="small dim">画布：虚线从这个工具的椭圆中心连到采到的点。</p>`;
+    else if (e.from === 'uniform') h += `<div class="fm">先验已关：${tex('x, y \\sim \\mathcal{U}(0, 600)')}</div><p class="small dim">整屏均匀，多半碰不到任何东西。</p>`;
     else if (e.a.obj) { const bb = SSUP.bboxOf(SP.lvl.world.objects[e.a.obj]);
-      h += `<div class="fm">围绕 <b>${esc(e.a.obj)}</b>：x ∈ [${Math.round(bb.l)}−σx, ${Math.round(bb.r)}+σx]，y ~ N(${Math.round(bb.cy)}, σy = ${o.sigY})</div>
+      h += `<div class="fm">围绕 <b>${esc(e.a.obj)}</b>：${tex(`x \\in [${Math.round(bb.l)} - \\sigma_x,\\ ${Math.round(bb.r)} + \\sigma_x],\\quad y \\sim \\mathcal{N}(${Math.round(bb.cy)},\\ \\sigma_y = ${o.sigY})`)}</div>
         <p class="small dim">${e.init ? '' : o.useUpdate ? `掷到了 ε = ${o.eps} 的那部分 → 不用 π，回到先验想点新的。` : '「更新」已关：每次都从先验想。'}画布：虚框 = 被选中的物体。</p>`; }
     else h += `<div class="fm">从借来的开局分布里抽一个放置，再加 8 px 抖动</div>`;
   } else if (e.type === 'simulate') {
     const verdict = e.init ? '<p class="small dim">开局阶段：结果只用来初始化 π，不真放。</p>'
-      : e.rhat > o.T ? `<div class="fm">r̂ = ${fmt(e.rhat)} &gt; T = ${o.T} → <b>去真放</b></div>`
-      : e.iter >= o.nIters ? `<div class="fm">r̂ = ${fmt(e.rhat)} ≤ T，但已想满 ${o.nIters} 个 → <b>放想过的最好那个</b></div>`
-      : `<div class="fm">r̂ = ${fmt(e.rhat)} ≤ T = ${o.T} → <b>不真放</b>，用 r̂ 更新 π（第 ${e.iter}/${o.nIters} 个）</div>`;
+      : e.rhat > o.T ? `<div class="fm">${tex(`\\hat r = ${fmt(e.rhat)} > T = ${o.T}`)} → <b>去真放</b></div>`
+      : e.iter >= o.nIters ? `<div class="fm">${tex(`\\hat r = ${fmt(e.rhat)} \\le T`)}，但已想满 ${o.nIters} 个 → <b>放想过的最好那个</b></div>`
+      : `<div class="fm">${tex(`\\hat r = ${fmt(e.rhat)} \\le T = ${o.T}`)} → <b>不真放</b>，只用来更新 ${tex('\\pi')}（第 ${e.iter}/${o.nIters} 个）</div>`;
     const s0 = e.sims[0];
     h = `<div class="ft">② 脑内模拟 ${e.sims.length} 次</div>
-      <div class="fm">r = 1 − d / d₀ = 1 − ${s0.success ? 0 : fmt(s0.minD, 0)} / ${fmt(d0, 0)} = <b>${fmt(e.rs[0])}</b>（第 1 次）</div>${rBars(e)}${verdict}`;
+      <div class="fm">${tex(`r_1 = 1 - \\frac{d}{d_0} = 1 - \\frac{${s0.success ? 0 : fmt(s0.minD, 0)}}{${fmt(d0, 0)}} = \\mathbf{${fmt(e.rs[0])}}`)}　<span class="dim">4 次的平均就是 ${tex('\\hat r')}</span></div>${rBars(e)}${verdict}`;
   } else if (e.type === 'act') {
     h = `<div class="ft">③ 真放：${tname(e.a.tool)} @ ${P2(e.a.pos)}</div><p class="small">${e.why === 'threshold' ? '模拟奖励过了阈值。' : e.why === 'best' ? '想满了，取模拟奖励最高、还没试过的那个。' : '没有模拟器，想到就放。'}真实世界 = 同一个引擎、不加噪声。</p>`;
   } else if (e.type === 'outcome') {
     h = e.success ? `<div class="ft status win" style="text-align:left">③ 真实结果：成功！</div>`
-      : `<div class="ft">③ 真实结果：没成</div><div class="fm">r = 1 − ${fmt(e.real.minD, 0)} / ${fmt(d0, 0)} = <b>${fmt(e.r)}</b></div><p class="small dim">黑色实线 = 真实轨迹。</p>`;
+      : `<div class="ft">③ 真实结果：没成</div><div class="fm">${tex(`r = 1 - \\frac{${fmt(e.real.minD, 0)}}{${fmt(d0, 0)}} = \\mathbf{${fmt(e.r)}}`)}</div><p class="small dim">黑色实线 = 真实轨迹。</p>`;
     startAnim(e.a);
   } else if (e.type === 'update') {
     if (e.skipped) h = `<div class="ft">④ 更新：跳过</div><p class="small">「更新」已关（No Updating），下次仍从先验重新想。</p>`;
     else {
       const i = toolIdx(e.a.tool), a0 = SP.prevPol || e.policy, g0 = a0.g[i], g1 = e.policy.g[i], step = Math.max(-1, Math.min(1, o.alpha * o.gain * e.r));
       h = `<div class="ft">④ 更新 π（r ${e.from === 'world' ? '来自真放' : '来自模拟'} = ${fmt(e.r)}）</div>
-        <div class="fm">θ ← θ + α · r · ∇log π：步长 = α·${o.gain}·r = ${o.alpha}·${o.gain}·${fmt(e.r)} = <b>${fmt(step)}</b></div>
-        <div class="fm">μ(${e.a.tool})：${P2([g0.mx, g0.my])} → <b>${P2([g1.mx, g1.my])}</b>　P(${e.a.tool})：${fmt(a0.p[i])} → <b>${fmt(e.policy.p[i])}</b></div>
-        <p class="small dim">${e.r >= 0 ? '奖励为正：椭圆朝这个点挪、变得更可能' : '奖励为负：椭圆被推开'}（画布上的箭头）。</p>`;
-      if (e.cfs && e.cfs.length) h += `<p class="small">反事实：同一位置换成 ${e.cfs.map(c => `${tname(c.tool)} r̂ = ${fmt(c.rhat)}`).join('、')}，一起更新，分清"工具错了还是位置错了"。</p>`;
+        <div class="fm">${tex('\\theta \\leftarrow \\theta + \\alpha\\, r\\, \\nabla_\\theta \\log \\pi_\\theta(a)')}<br>步长 ${tex(`\\alpha \\cdot ${o.gain} \\cdot r = ${o.alpha} \\cdot ${o.gain} \\cdot (${fmt(e.r)}) = \\mathbf{${fmt(step)}}`)}</div>
+        <div class="fm">${tex(`\\mu_{\\text{${e.a.tool}}}: ${P2([g0.mx, g0.my])} \\to \\mathbf{${P2([g1.mx, g1.my])}}`)}<br>${tex(`P(\\text{${e.a.tool}}): ${fmt(a0.p[i])} \\to \\mathbf{${fmt(e.policy.p[i])}}`)}</div>
+        <p class="small dim">${e.r >= 0 ? '奖励为正：椭圆朝这个点挪' : '奖励为负：椭圆被推开'}（画布箭头）。</p>`;
+      if (e.cfs && e.cfs.length) h += `<p class="small">同一位置换成 ${e.cfs.map(c => `${tname(c.tool)} ${tex('\\hat r = ' + fmt(c.rhat))}`).join('、')}，一起更新（反事实）。</p>`;
     }
   }
   $('sp-read').innerHTML = h;
@@ -396,13 +398,13 @@ function overlay(ctx, animating) {
       arrowTo(ctx, g0.mx, g0.my, g1.mx, g1.my, TOOL_COL[i]); leg = '箭头：这个工具的高斯中心挪动的方向和距离'; }
   }
   $('sp-legend').innerHTML = SP.lvl.toolNames.map((t, i) => `<span style="background:${TOOL_COL[i]}"></span>${t}`).join('') +
-    '<span style="background:#4a9"></span>想过的点（越绿 r̂ 越高）　× 真放过' + (leg ? `<br>${leg}` : '');
+    '<span style="background:#4a9"></span>想过的点（越绿 ' + tex('\\hat r') + ' 越高）　× 真放过' + (leg ? `<br>${leg}` : '');
 }
 function renderPolicy(pol) {
   if (!pol) { $('sp-pol').innerHTML = ''; return; }
   const names = SP.lvl.toolNames;
   $('sp-pol').innerHTML = (SP.opts.useUpdate ? '' : '<p class="small dim">「更新」已关：π 不变。</p>') +
-    pol.p.map((p, i) => `<div class="pbar"><span style="width:40px">${names[i]}</span><i style="width:${Math.round(p * 120)}px;background:${TOOL_COL[i]}"></i><span class="mono">${fmt(p)}</span><span class="dim mono">μ${P2([pol.g[i].mx, pol.g[i].my])} σ${P2([pol.g[i].sx, pol.g[i].sy])}</span></div>`).join('');
+    pol.p.map((p, i) => `<div class="pbar"><span style="width:34px">${names[i]}</span><i style="width:${Math.max(2, Math.round(p * 60))}px;background:${TOOL_COL[i]}"></i><span class="mono">${fmt(p)}</span><span class="dim mono" style="font-size:11.5px">μ(${Math.round(pol.g[i].mx)},${Math.round(pol.g[i].my)}) σ(${Math.round(pol.g[i].sx)},${Math.round(pol.g[i].sy)})</span></div>`).join('');
 }
 function showPriorDots() {
   const g = new SSUP.Game(SP.lvl, PG, NoisyPG), rng = SSUP.makeRng(SP.seed + 77), dots = [];
@@ -576,7 +578,7 @@ function renderCum() {
     { small: true, tipExtra: k => fc ? `<br><span class="dim">|H − M| = ${fmt(Math.abs(hc[k - 1] - fc[k - 1]))}</span>` : '' });
   if (!fc) { $('m-abcs').innerHTML = '这一关没有该模型的数据'; return; }
   const per = lv === 'ALL' ? L.filter(n => S.models[f][n]).map(n => abcs1(S.human[n].cum, S.models[f][n].cum)) : [abcs1(hc, fc)];
-  $('m-abcs').innerHTML = `ABCS = ⅒ Σ|H(k) − M(k)|${lv === 'ALL' ? '，再对关卡平均' : ''} = <b>${fmt(per.reduce((s, x) => s + x, 0) / per.length, 3)}</b><br><span class="dim">阴影面积，0 = 完全重合</span>`;
+  $('m-abcs').innerHTML = `${tex(`\\mathrm{ABCS} = \\tfrac{1}{10} \\textstyle\\sum_k |H(k) - M(k)| = \\mathbf{${fmt(per.reduce((s, x) => s + x, 0) / per.length, 3)}}`)}<br>${lv === 'ALL' ? '<span class="dim">各关先算再平均；</span>' : ''}<span class="dim">阴影面积，0 = 完全重合</span>`;
 }
 function renderScatter() {
   const S = setData(), k = MS.sk, src = S.models[MS.focus], L = S.levels.filter(n => S.human[n] && src[n]);
@@ -592,7 +594,7 @@ function renderScatter() {
     c.onmousemove = ev => showTip(el, `<b>${nice(n)}</b><br>人类 ${tf(+hx[i].toFixed(2))}<br>${esc(META[MS.focus].label)} ${tf(+my[i].toFixed(2))}<br><span class="dim">点击切到这一关</span>`, ev);
     c.onmouseleave = () => hideTip(el);
     c.onclick = () => { MS.level = n; $('m-level').value = n; renderCum(); renderScatter(); renderPlace(); }; });
-  $('m-corr').innerHTML = `r = <b>${fmt(corr(hx, my))}</b>　RMSE = <b>${fmt(rmse(hx, my), k === 'att' ? 2 : 3)}</b><br><span class="dim">每点一关，越贴虚线越像人</span>`;
+  $('m-corr').innerHTML = `${tex(`r = \\mathbf{${fmt(corr(hx, my))}} \\qquad \\mathrm{RMSE} = \\mathbf{${fmt(rmse(hx, my), k === 'att' ? 2 : 3)}}`)}<br><span class="dim">每点一关，越贴虚线越像人</span>`;
 }
 function renderPlace() {
   const S = setData(), lv = MS.level === 'ALL' ? (MS.set === 'orig' ? 'Catapult' : 'Spiky') : MS.level;
@@ -614,12 +616,13 @@ function renderCards() {
   $('m-cards').innerHTML = `
   <div class="box small"><b>计数口径</b><br>人类按 SI §1B：前 120 秒内、某次放置"20 秒内会成功"就算解出。模型最多放 10 次，未解出记 10 次（瞎猜按 E[min(K, 11)]，这样才能复现表 S2 的 8.88）。先对每关平均，再对关卡平均。</div>
   <div class="box small"><b>显著性检验</b><br>把完整 SSUP 跑两遍，算两遍之间的 ABCS 差，bootstrap 1 万次得到"自己和自己比"的零分布；其他模型落在零分布之外就显著。主实验所有对照都 p &lt; 0.0001；验证实验中 No Updating（p = 0.055）和 Parameter Tuning（p = 0.346）不显著。</div>
-  <div class="box small"><b>放置似然（KDE + 噪声上限）</b> <span class="tag si">SI §6C</span><br><span class="mono">L = Σ log[(1 − g)·KDE<sub>h</sub>(a) + g / 面积]</span><br>h 和 g 在主实验第一次放置上拟合后原样沿用。噪声上限 = 用其他被试的放置（留一法）预测这个被试。结论：只有 DQN 显著更差，所有模型都没到噪声上限（图 S8）。</div>
-  <div class="box small"><b>配对关卡可混淆度</b> <span class="tag si">表 S1</span><br><span class="mono">c = p(Aᵢ = A | A₋ᵢ, B)</span><br>这个人的第一次放置更像 A 关其他人还是 B 关的人。&gt; 0.5 说明两关引出了不同动作。人类 Shafts 0.72、Launch 0.61；SSUP 6 对都分得开（Falling 0.92）；DQN 全部 ≈ 0.5。</div>`;
+  <div class="box small"><b>放置似然（KDE + 噪声上限）</b> <span class="tag si">SI §6C</span><br>${tex('L = \\sum_a \\log\\big[(1-g)\\,\\mathrm{KDE}_h(a) + g / |A|\\big]', 1)}<br>h 和 g 在主实验第一次放置上拟合后原样沿用。噪声上限 = 用其他被试的放置（留一法）预测这个被试。结论：只有 DQN 显著更差，所有模型都没到噪声上限（图 S8）。</div>
+  <div class="box small"><b>配对关卡可混淆度</b> <span class="tag si">表 S1</span><br>${tex('c = p(A_i = A \\mid A_{-i}, B)', 1)}<br>这个人的第一次放置更像 A 关其他人还是 B 关的人。&gt; 0.5 说明两关引出了不同动作。人类 Shafts 0.72、Launch 0.61；SSUP 6 对都分得开（Falling 0.92）；DQN 全部 ≈ 0.5。</div>`;
 }
 
 // ---------- hooks ----------
 window.VT_onTab = t => { VT.tab = t; if (t === 'ssup') initSsupTab(); if (t === 'models') initModelsTab(); };
 (function loop() { frame(); requestAnimationFrame(loop); })();
+document.querySelectorAll('.tex').forEach(el => { el.innerHTML = tex(el.textContent, el.dataset.d); });
 const cur = ['ssup', 'models'].find(t => !$('t-' + t).hidden); if (cur) window.VT_onTab(cur);  // tab opened before this script loaded
 })();

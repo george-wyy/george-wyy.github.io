@@ -108,9 +108,19 @@ canvas.world{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:6
 .cc b{display:block;font-size:14px}
 .cc span{color:var(--dim)}
 .carr{align-self:center;font-size:22px;color:var(--dim)}
-.fcard{min-height:150px}
+.fcard{height:300px;overflow-y:auto;scrollbar-color:#444 transparent}
+.katex{font-size:1.06em}
+#sp-pol{height:72px}
+#sp-pol .pbar{white-space:nowrap;overflow:hidden}
+#sp-legend{min-height:4.9em}
+#m-detail{min-height:5.4em}
+#m-abcs,#m-corr{min-height:3.4em}
+#m-plegend{min-height:3.2em}
+.ln{font-size:12.5px;line-height:1.3;color:#fff}
+.ln small{display:block;font-size:10.5px;color:#a8a8a8}
+.ln.on small{color:#eee}
 .fcard .ft{font-weight:600;margin-bottom:2px}
-.fcard .fm{font:13px/1.6 ui-monospace,Menlo,monospace;background:#0c0c0c;border-radius:6px;padding:4px 8px;margin:4px 0;overflow-wrap:anywhere}
+.fcard .fm{font-size:13px;line-height:1.7;background:#0c0c0c;border-radius:6px;padding:4px 8px;margin:4px 0;overflow-x:auto;overflow-y:hidden}
 .fcard .fm b{color:#fff}
 details.drawer{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:4px 12px;background:#141414}
 details.drawer summary{cursor:pointer;color:var(--dim);font-size:14px;padding:6px 0}
@@ -140,6 +150,7 @@ details.drawer[open]{padding-bottom:12px}
 @media (max-width:760px){.spgrid,.cards{grid-template-columns:1fr}}
 @media (max-width:640px){main{padding:12px 10px 32px}.page{padding:14px 12px}.toolbox canvas{width:84px;height:84px}.grid2{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="virtual-tools/katex/katex.min.css">
 </head>
 <body>
 <main><div class="page">
@@ -294,7 +305,7 @@ details.drawer[open]{padding-bottom:12px}
         <div class="cc"><b>感知</b><span>直接读引擎里的物体列表，没有视觉</span></div>
         <div class="cc"><b>物理</b><span>和游戏同一个引擎，碰撞处加噪声</span></div>
         <div class="cc"><b>先验</b><span>在会动的物体附近想</span></div>
-        <div class="cc"><b>奖励</b><span class="mono">r = 1 − d / d₀</span></div>
+        <div class="cc"><b>奖励</b><span class="tex">r = 1 - d/d_0</span></div>
       </div></div>
     <div class="carr">+</div>
     <div class="cbox learn"><div class="ch">一关之内学的</div>
@@ -346,17 +357,17 @@ details.drawer[open]{padding-bottom:12px}
   <details class="drawer"><summary>四个组件的完整公式</summary>
   <div class="cards">
     <div class="box"><h3>① 以物体为中心的先验 <span class="tag si">SI §2A</span></h3>
-      <p class="small">均匀挑一个会动的物体 → x 在它的包围盒里近似均匀、出边缘按 σx 衰减 → <span class="mono">y ~ N(物体中心 y, σy)</span>，截断到这个 x 上能合法放下的位置 → 工具随机。</p>
+      <p class="small">均匀挑一个会动的物体 → x 在它的包围盒里近似均匀、出边缘按 σx 衰减 → <span class="tex">y \sim \mathcal{N}(y_{\text{物体}}, \sigma_y)</span>，截断到这个 x 上能合法放下的位置 → 工具随机。</p>
       <button class="btn sm" id="sp-showprior">在画布上撒 300 个先验样本</button></div>
     <div class="box"><h3>② 带噪声的脑内模拟 <span class="tag si">SI 式 1</span></h3>
-      <p class="mono small">φ′ ~ wrappedNormal(φ, σφ)　e′ ~ N(e, σe)</p>
+      <p class="tex" data-d="1">\phi' \sim \mathcal{N}_{\text{wrap}}(\phi, \sigma_\phi) \qquad e' \sim \mathcal{N}(e, \sigma_e)</p>
       <p class="small">每次碰撞，作用力方向和弹性各加一点噪声，其余（形状、质量、摩擦、重力）和真实引擎完全一样。没有碰撞时两者一模一样。</p></div>
     <div class="box"><h3>③ 奖励 <span class="tag si">SI 式 3</span></h3>
-      <p class="mono small">r = 1 − min d(放了工具) ／ min d(什么都不放)</p>
-      <p class="small">进了目标 r = 1；更糟则 r &lt; 0。模拟平均 r̂ &gt; T 才真放；连想 n_iters 个都不过，就放想过的最好那个。</p></div>
+      <p class="tex" data-d="1">r = 1 - \frac{\min_t d(\text{放了工具})}{\min_t d(\text{什么都不放})}</p>
+      <p class="small">进了目标 r = 1；更糟则 r &lt; 0。模拟平均 <span class="tex">\hat r &gt; T</span> 才真放；连想 n_iters 个都不过，就放想过的最好那个。</p></div>
     <div class="box"><h3>④ 策略梯度 <span class="tag si">SI 式 2</span></h3>
-      <p class="mono small">θ ← θ + α · r · ∇log π(a)</p>
-      <p class="small">REINFORCE：奖励高就往它挪、概率升高；为负就推开。真放后还会模拟"同一位置换另两个工具"一起更新（反事实）。位置参数的归一化 SI 没写，本页用"往样本挪 min(1, 5αr) 的比例"。</p></div>
+      <p class="tex" data-d="1">\theta \leftarrow \theta + \alpha \, r \, \nabla_\theta \log \pi_\theta(a)</p>
+      <p class="small">REINFORCE：奖励高就往它挪、概率升高；为负就推开。真放后还会模拟"同一位置换另两个工具"一起更新（反事实）。位置参数的归一化 SI 没写，本页用"往样本挪 <span class="tex">\min(1, 5\alpha r)</span> 的比例"。</p></div>
   </div></details>
 </section>
 
@@ -718,6 +729,7 @@ if (location.hash === '#ssup' || location.hash === '#models') setTimeout(() => s
 else if (location.hash.slice(1) in D.levels) showTab('browse');
 })();
 </script>
+<script src="virtual-tools/katex/katex.min.js"></script>
 <script src="virtual-tools/models-ui.js"></script>
 </body>
 </html>
